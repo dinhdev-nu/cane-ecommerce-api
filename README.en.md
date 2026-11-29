@@ -37,12 +37,14 @@
 
 ## <img src="docs/asset/readme/sections/demo.gif" width="80" height="80" align="absmiddle" alt=""> Live Demo
 
-<p align="center">
-  <video src="docs/asset/readme/backend-live-demo.mp4" controls playsinline preload="metadata" width="760" poster="docs/asset/readme/backend-live-demo-poster.png" aria-label="Run the CANE backend from clone to public APIs">
+<table align="center" width="760">
+<tr><td width="760">
+  <video src="https://github.com/user-attachments/assets/5077e7a9-e430-4ef6-be49-149d2cb0054a" controls playsinline preload="metadata" width="760" poster="docs/asset/readme/backend-live-demo-poster.png" aria-label="Run the CANE backend from clone to public APIs">
     <track kind="chapters" src="docs/asset/readme/backend-live-demo.chapters.en.vtt" srclang="en" label="English">
     <a href="docs/asset/readme/backend-live-demo.mp4">Open the MP4 video</a>
   </video>
-</p>
+</td></tr>
+</table>
 
 A real PowerShell recording: clone, Docker, migration, build and unit tests, seed, API/worker, then six public API calls. Typing and Enter stay at their original speed; output and waits are accelerated. On-screen guidance is in Vietnamese.
 

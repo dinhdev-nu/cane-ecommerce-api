@@ -37,12 +37,14 @@
 
 ## <img src="docs/asset/readme/sections/demo.gif" width="80" height="80" align="absmiddle" alt=""> Live Demo
 
-<p align="center">
-  <video src="docs/asset/readme/backend-live-demo.mp4" controls playsinline preload="metadata" width="760" poster="docs/asset/readme/backend-live-demo-poster.png" aria-label="Chạy backend CANE từ clone mới đến gọi API public">
+<table align="center" width="760">
+<tr><td width="760">
+  <video src="https://github.com/user-attachments/assets/5077e7a9-e430-4ef6-be49-149d2cb0054a" controls playsinline preload="metadata" width="760" poster="docs/asset/readme/backend-live-demo-poster.png" aria-label="Chạy backend CANE từ clone mới đến gọi API public">
     <track kind="chapters" src="docs/asset/readme/backend-live-demo.chapters.vtt" srclang="vi" label="Tiếng Việt">
     <a href="docs/asset/readme/backend-live-demo.mp4">Mở video MP4</a>
   </video>
-</p>
+</td></tr>
+</table>
 
 Video thao tác PowerShell thật: clone, Docker, migration, build và unit test, seed, API/worker, rồi gọi sáu API public. Giữ nguyên tốc độ gõ lệnh và nhấn Enter; tăng tốc phần kết quả và chờ.
 
