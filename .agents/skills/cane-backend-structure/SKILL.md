@@ -74,6 +74,8 @@ code đang có, không đổi cấu trúc đang phù hợp chỉ để khớp v�
 | Staff, password/session, quyền và settings | `vn.cane.admin` |
 | Transaction, audit, biên nhận, outbox, lỗi, HTTP/rate nền | `vn.cane.support` theo cơ chế cụ thể |
 | Scheduler, claim/gửi và adapter provider | `vn.cane.worker` |
+| Hướng dẫn chạy local, vận hành và bảo trì của repo | `docs/`; hợp đồng hệ thống vẫn ở `cane-mvp/` |
+| Banner, logo, sơ đồ, video, chapter và GIF của README | `docs/asset/readme/`, ngoài `src/main/resources/` và JAR |
 
 Trong mô-đun nghiệp vụ, dùng `api`, `application`, `domain`, `infrastructure` khi có
 nội dung thực. Có thể chia tiếp theo năng lực như `admin/.../session` hoặc

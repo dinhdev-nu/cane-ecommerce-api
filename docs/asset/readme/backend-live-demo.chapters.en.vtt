@@ -1,0 +1,41 @@
+WEBVTT
+
+1
+00:00:00.800 --> 00:00:13.925
+Check tools
+
+2
+00:00:13.925 --> 00:00:32.041
+Clone the repository
+
+3
+00:00:32.041 --> 00:00:53.302
+Start PostgreSQL and Redis
+
+4
+00:00:53.302 --> 00:01:33.391
+Migrate and grant runtime access
+
+5
+00:01:33.391 --> 00:02:15.001
+Build, unit tests and seed
+
+6
+00:02:15.001 --> 00:02:33.617
+Create a local HMAC key ring
+
+7
+00:02:33.617 --> 00:03:03.353
+Start the API
+
+8
+00:03:03.353 --> 00:03:32.127
+Start the worker
+
+9
+00:03:32.127 --> 00:04:12.901
+Call public APIs
+
+10
+00:04:12.901 --> 00:04:43.234
+Stop the environment safely

@@ -1,6 +1,6 @@
 # WP05 — xem đơn và thông báo
 
-Khách nhận email theo sự kiện của đơn. Owner nhận thông báo qua email và chat Telegram đã cấu hình. Khi mở bán ngày 26/11/2026, worker đã bật gửi thật. SES Singapore và Telegram đã xác nhận tiếp nhận tin kiểm. [Biên nhận phát hành](../../cane-mvp/evidence/wp07/wp07-execution.md#wp07-go-live-20261126) · [Dashboard và các tác vụ nhắc](wp06-admin-worker.md)
+Khách nhận email theo sự kiện của đơn. Owner nhận thông báo qua email và chat Telegram đã cấu hình. Khi mở bán ngày 26/11/2026, worker đã bật gửi thật. SES Singapore và Telegram đã xác nhận tiếp nhận tin kiểm. [Biên nhận phát hành](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md#wp07-go-live-20261126) · [Dashboard và các tác vụ nhắc](wp06-admin-worker.md)
 
 ## Chạy dev có kiểm soát
 

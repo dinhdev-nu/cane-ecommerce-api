@@ -104,5 +104,5 @@ Mỗi thay đổi schema/năng lực sau này phải rà lại ma trận, không
 `DataProtectionIT` kiểm trigger bằng chủ schema có quyền DML, kiểm runtime bằng
 credential riêng, chạy script psql thật, kiểm chạy lại/default privilege và nhánh
 ghi hợp lệ. Không tắt trigger trong bộ kiểm. Kết quả tại
-[hồ sơ WP01-02](../../cane-mvp/evidence/wp01/README.md#wp01-02); kiểm nền không thay nghiệm thu thu/hoàn/
+[hồ sơ WP01-02](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp01/README.md#wp01-02); kiểm nền không thay nghiệm thu thu/hoàn/
 đối soát/worker trong các WP sau.

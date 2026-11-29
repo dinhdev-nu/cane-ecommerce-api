@@ -20,6 +20,7 @@ hành vi, API, schema, quyền hoặc kiến trúc mà tài liệu chưa nêu, h
 ```text
 cane-api-springboot/
 ├── AGENTS.md
+├── README.md, README.en.md, LICENSE, CONTRIBUTING.md, SECURITY.md
 ├── .agents/skills/cane-backend-structure/
 ├── pom.xml, mvnw, mvnw.cmd, .mvn/
 ├── .github/workflows/ci.yml
@@ -51,7 +52,10 @@ cane-api-springboot/
 │   ├── dev/                       # init role/ACL hạ tầng thử hiện có
 │   ├── database/                  # wrapper migrate/quyền khi được triển khai
 │   └── ...                        # lệnh staff/seed/tồn: wrapper gọi Java service
-├── docs/                          # lệnh, hướng dẫn và bằng chứng repo thực thi
+├── docs/                          # lệnh và hướng dẫn repo thực thi
+│   ├── asset/readme/               # banner, logo, sơ đồ, video/chapter và GIF; ngoài JAR
+│   ├── local-development.md        # dựng local từ clone mới
+│   └── local-development.en.md
 └── .local/, target/                # env và kết quả thử ngoài Git
 ```
 
