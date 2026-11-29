@@ -5,7 +5,7 @@ Contributions to the API, worker, tests and documentation are welcome. Start wit
 ## Before you start
 
 - Search existing issues and pull requests. Discuss substantial features or business-rule changes in an issue before implementing them.
-- Read the [backend structure guide](.agents/skills/cane-backend-structure/SKILL.md) and the relevant [system contracts](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/README.md). Cane-MVP requires GitHub access; ask the maintainer which contracts apply if you cannot open it.
+- Read the [project structure](docs/project-structure.md) and the relevant [system contracts](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/README.md). Cane-MVP requires GitHub access; ask the maintainer which contracts apply if you cannot open it.
 - Use [SECURITY.md](SECURITY.md) for vulnerability reports. Be respectful, give constructive feedback and protect other people's privacy.
 
 ## Make a change

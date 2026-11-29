@@ -1,0 +1,63 @@
+# Triển khai và vận hành API, worker
+
+Tra chính sách production, sao lưu, phục hồi và điều kiện mở lại dịch vụ trong [thiết kế vận hành Cane-MVP](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md). Tra môi trường, revision và kết quả đã xác nhận trong [hồ sơ phát hành](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md). Tài liệu này liệt kê các thành phần và lệnh thực thi từ repo BE.
+
+## Chẩn đoán startup
+
+API và worker dùng cùng JAR, mỗi tiến trình chọn đúng một môi trường và một vai trò. API phục vụ HTTP, worker chạy job nền. Dùng role DB riêng cho mỗi vai trò và cùng bộ cấu hình HMAC của môi trường. Thực hiện [migration và cấp quyền](data-maintenance.md#migration-và-quyền-runtime) trước khi khởi động. Runtime kiểm schema, checksum và quyền. Migration thực hiện bằng lệnh riêng.
+
+| Trạng thái             | Việc cần kiểm                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_UNAVAILABLE` | Kết nối, dịch vụ PostgreSQL và credential đúng môi trường.                                                   |
+| `CONFIGURATION_UNSAFE` | Isolation, `search_path`, timeout SQL và khóa.                                                               |
+| `ROLE_UNSAFE`          | Role, quyền hạ tầng, membership và ownership. Dùng vai trò runtime đã cấp quyền giới hạn.                    |
+| `SCHEMA_UNAVAILABLE`   | Phiên bản artifact, Flyway history, schema và grant runtime.                                                 |
+| `redis=DEGRADED`       | Kết nối, ACL và namespace Redis. Khi DB sẵn sàng, kiểm fallback SQL cho giá và bộ đếm cục bộ cho rate limit. |
+
+DB phải sẵn sàng trước khi API nhận request hoặc worker bắt đầu job. Readiness nền cần đi cùng kiểm dữ liệu/cấu hình mở bán. Dùng mã lỗi và request ID để đối chiếu log, giữ credential, SQL nhạy cảm, cookie và token ngoài report.
+
+## Triển khai và smoke
+
+1. Xác minh môi trường đích và xác định revision, artifact hiện tại, bản sẽ triển khai và bản có thể quay lui. Tra [mẫu hạ tầng staging](../scripts/operations/staging/), env riêng cho hạ tầng/API/worker, systemd units và cấu hình Nginx trong thư mục đó. Các file mẫu dùng placeholder. Secret, origin, quyền file và thông số thật lấy từ cấu hình được duyệt của môi trường.
+2. Đối chiếu backup và khả năng phục hồi, rồi chạy migration, grant và các bước dữ liệu cần thiết. Triển khai API và worker cùng release. Kiểm tiến trình, loopback binding, kết nối riêng đến DB/Redis và log readiness. Với proxy, xác minh HTTPS, origin, peer tin cậy và xử lý header forwarded trước lúc mở lưu lượng.
+3. Chạy smoke trên staging bằng tài khoản thử của từng vai. Đặt `$stagingOrigin` theo origin staging, `$testOwner` và `$testOperator` theo tên tài khoản thử. Script yêu cầu HTTPS với chứng chỉ được trust và đọc mật khẩu tại prompt. Kết quả chứa status, request ID và thời gian. Kiểm cookie thật bằng browser trong lượt riêng.
+
+   ```powershell
+   pwsh -NoProfile -File scripts/operations/Smoke-Https.ps1 -Origin $stagingOrigin -Username $testOwner -ExpectedRole owner
+   pwsh -NoProfile -File scripts/operations/Smoke-Https.ps1 -Origin $stagingOrigin -Username $testOperator -ExpectedRole operator
+   ```
+
+4. Đối chiếu luồng public/Admin, cờ nhận đơn và provider theo checklist Cane-MVP. Ghi revision, artifact, trạng thái, request ID và phạm vi đã kiểm. Với lỗi rate limit khi login, chờ theo `Retry-After` trước khi thử lại. Dùng môi trường cô lập để kiểm Redis/DB lỗi và nguồn IP giả.
+
+Kiểm cấu hình staging trên máy local bằng [`Test-StagingConfiguration.ps1`](../scripts/operations/Test-StagingConfiguration.ps1), dùng DB và Redis thử riêng. Kiểm này bổ sung cho [`Test-Backend.ps1`](../scripts/Test-Backend.ps1). Smoke HTTP local, smoke HTTPS và nghiệm thu bằng browser là ba lượt kiểm khác nhau.
+
+## Quay lui và phục hồi
+
+Khi triển khai lỗi ở schema, quyền, TLS hoặc smoke, dừng nhận ghi theo runbook Cane-MVP. Để quay lui ứng dụng, dừng API và worker, chọn release đã xác nhận tương thích schema và key ring, chuyển release pointer, khởi động cả hai rồi chạy lại smoke. Bảo toàn database, Flyway history và key ring cần cho những link còn hiệu lực. [Kết quả diễn tập quay lui](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md#wp07-rollback-drill)
+
+Sao lưu production dùng [script và service/timer trong repo](../scripts/operations/production/). Khôi phục database hoặc PITR theo [runbook Cane-MVP](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md). Giữ API cô lập và worker tắt gửi khi phục hồi. Áp migration tương thích, đối chiếu tiền, tồn, outbox và quyết định xóa dữ liệu trước khi phục vụ lại. Bảo toàn log và bằng chứng cần thiết, đã che dữ liệu nhạy cảm.
+
+Tác vụ xóa thông tin giao nhận dùng [`recipient-retention.py`](../scripts/operations/recipient-retention.py) dưới quyền vận hành. Dùng `candidates` và `preview` để rà, `apply` để áp quyết định đã duyệt, `replay` để áp lại sau phục hồi. Hai lệnh ghi cần journal nằm ngoài DB và SHA-256 của bản đã duyệt. [Chính sách lưu và xóa dữ liệu](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md#data-retention-policy)
+
+## Thử thông báo cục bộ
+
+1. Dựng [môi trường local](local-development.md) hoặc database thử riêng. API và worker dùng cùng `PUBLIC_ORIGIN`, `LINK_SECRETS` và `LINK_ACTIVE_KID`.
+2. Chạy [`Prepare-Wp05.ps1`](../scripts/dev/Prepare-Wp05.ps1) với `-InputFile` và `-Destination` riêng ngoài Git. Helper nhận origin loopback và sinh `settings.dev.json`, `worker.dev.env` cùng file ghi chú. Nạp settings đó bằng `Initialize-Wp02.ps1 -Environment local -Settings <settings.dev.json>` trên DB thử đã chọn.
+3. Chạy `docker compose -f compose.notifications.yaml up -d`. Mailpit nhận SMTP mặc định ở cổng `1025`, giao diện local ở `http://127.0.0.1:8025`. Chạy `./scripts/Run-Local.ps1 -Mode worker -NotificationEnvFile <worker.dev.env>` với `NOTIFICATIONS_ENABLED=true`, `SMTP_MODE=capture`, `TELEGRAM_MODE=mock` và thư mục capture ngoài repo.
+4. Tạo đơn giả lập trên FE, kiểm nội dung Mailpit, link xem đơn và kết quả Telegram mock. Khi xong, dừng đúng tiến trình và Compose dùng cho lượt kiểm. Giữ token link, địa chỉ thử, body tin và artifact thô ngoài Git.
+
+## Cấu hình và xử lý thông báo
+
+| Nhóm      | Cấu hình                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Bật gửi   | `NOTIFICATIONS_ENABLED`, mặc định tắt.                                                                                     |
+| SMTP      | `SMTP_MODE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`. Live dùng STARTTLS và xác minh chứng chỉ.         |
+| Email     | `EMAIL_FROM`, `EMAIL_FROM_NAME`, `EMAIL_REPLY_TO`, `EMAIL_FEEDBACK_TO`, `EMAIL_LANGUAGE` (`vi` hoặc `en`).                 |
+| Telegram  | `TELEGRAM_MODE` (`mock` hoặc `live`), `TELEGRAM_BOT_TOKEN` cho live, `NOTIFICATION_CAPTURE_DIRECTORY` ngoài repo cho mock. |
+| Recipient | `settings.owner_notify` chứa email và chat ID của Owner. Địa chỉ khách lấy từ đơn tương ứng.                               |
+
+Khi đổi nhà cung cấp, xác minh sender, SPF/DKIM/DMARC, quyền SMTP, bot/chat và origin HTTPS trước khi chuyển lưu lượng. Sau khi được phép gửi thử, kiểm tiếp nhận, timeout và đường retry trên kênh được duyệt. Sửa env cần restart worker. Thay settings qua luồng Admin. Recipient và channel của dòng đã enqueue được giữ khi retry. [Spring Boot Mail](https://docs.spring.io/spring-boot/reference/io/email.html) · [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage)
+
+Worker claim theo lô và lease rồi gọi provider ngoài transaction. Provider có thể đã nhận dù worker chưa kịp đánh dấu `sent`, vì vậy retry có thể gửi trùng. Dùng outbox ID, trạng thái, attempt, lease và log đã che dữ liệu để đối chiếu. `sent`, `skipped` và `exhausted` là trạng thái kết thúc. Luồng resend của Owner tạo thông báo mới khi phù hợp.
+
+Các job khác gồm nhắc chuyển khoản thủ công, nhắc tồn đọng và dọn phiên nhân viên hết hạn. Job nhắc chuyển khoản giữ nguyên trạng thái đơn và tồn. Khi điều tra, đối chiếu mốc nhắc và event nguồn với [thiết kế xử lý](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-processing-design.md) và [hồ sơ vận hành worker](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp06/wp06-execution.md).

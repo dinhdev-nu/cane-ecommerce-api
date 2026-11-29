@@ -84,7 +84,7 @@ Một codebase Spring Boot, **một JAR chạy thành hai tiến trình**. Năm 
 
 - PostgreSQL giữ dữ liệu nghiệp vụ và phiên đăng nhập. Redis chỉ phục vụ cache giá công khai và bộ đếm giới hạn tần suất.
 
-[Xem quy tắc transaction](docs/transactions.md) · [Outbox và biên nhận](docs/event-receipts-outbox.md)
+[Xem quy tắc transaction](docs/api-integration.md#phiên-admin-và-chống-thực-hiện-lặp) · [Outbox và biên nhận](docs/operations.md#cấu-hình-và-xử-lý-thông-báo)
 
 <a name="local-development"></a>
 
@@ -111,7 +111,7 @@ Sau khi chuẩn bị, nạp `PUBLIC_ORIGIN`, `LINK_SECRETS`, `LINK_ACTIVE_KID` t
 | API      | `./scripts/Run-Local.ps1 -Mode api`    | HTTP tại `http://127.0.0.1:8080` |
 | Worker   | `./scripts/Run-Local.ps1 -Mode worker` | Scheduler, không mở HTTP         |
 
-Kiểm API bằng `Invoke-RestMethod http://127.0.0.1:8080/api/v1/prices`. Tạo Owner local bằng [CLI nhân viên](docs/staff-commands.md) để dùng Admin; không có tài khoản hay mật khẩu mặc định.
+Kiểm API bằng `Invoke-RestMethod http://127.0.0.1:8080/api/v1/prices`. Tạo Owner local bằng [CLI nhân viên](docs/data-maintenance.md#tài-khoản-nhân-viên) để dùng Admin; không có tài khoản hay mật khẩu mặc định.
 
 <a name="api"></a>
 
@@ -145,7 +145,7 @@ Invoke-RestMethod "$api/checkout/quote" -Method Post `
   -ContentType 'application/json' -Body $body
 ```
 
-Báo giá không giữ hàng. API kiểm lại khi tạo đơn; `QUOTE_CHANGED` yêu cầu người mua xác nhận lại. Khi thử lại thao tác tạo đơn, giữ nguyên key và body theo [hợp đồng checkout](docs/wp03-checkout.md).
+Báo giá không giữ hàng. API kiểm lại khi tạo đơn; `QUOTE_CHANGED` yêu cầu người mua xác nhận lại. Khi thử lại thao tác tạo đơn, giữ nguyên key và body theo [hợp đồng checkout](docs/api-integration.md#catalog-và-checkout).
 
 </details>
 
@@ -163,13 +163,13 @@ Báo giá không giữ hàng. API kiểm lại khi tạo đơn; `QUOTE_CHANGED` 
 | Origin và link | `PUBLIC_ORIGIN`, `LINK_SECRETS`, `LINK_ACTIVE_KID`                             | Origin FE chính xác và key ring chung API/worker |
 | Thông báo      | `NOTIFICATIONS_ENABLED`, `SMTP_*`, `EMAIL_*`, `TELEGRAM_*`                     | Worker; gửi thật cần cấu hình provider riêng     |
 
-Thông báo local **mặc định tắt**. Khi bật gửi thử, dùng [SMTP capture và Telegram mock](docs/wp05-notifications.md); các chế độ này không dùng cho staging/production.
+Thông báo local **mặc định tắt**. Khi bật gửi thử, dùng [SMTP capture và Telegram mock](docs/operations.md#thử-thông-báo-cục-bộ); các chế độ này không dùng cho staging/production.
 
 - **Migration:** [`src/main/resources/db/migration/core/`](src/main/resources/db/migration/core), chạy riêng bằng role migration. Runtime không tự migrate.
 
 - **Dữ liệu thử:** catalog/settings ở `scripts/dev/`, stock fixture ở `src/test/resources/catalog/wp02/`; chỉ dùng local/test.
 
-- **Dữ liệu vận hành:** dùng [luồng seed, nhập tồn và cấu hình shop](docs/operator-data.md). Giữ secret ngoài Git và tách khỏi dữ liệu mẫu.
+- **Dữ liệu vận hành:** dùng [luồng seed, nhập tồn và cấu hình shop](docs/data-maintenance.md). Giữ secret ngoài Git và tách khỏi dữ liệu mẫu.
 
 <a name="testing"></a>
 
@@ -194,7 +194,7 @@ Nginx phục vụ một origin HTTPS, chuyển trang tới Next.js và `/api/v1`
   <a href="docs/asset/readme/deployment-topology.png"><img src="docs/asset/readme/deployment-topology.png" width="880" alt="Nginx, FE, API, worker, PostgreSQL và Redis trên Lightsail; pgBackRest gửi backup/WAL tới S3"></a>
 </p>
 
-Luồng phát hành: **kiểm thử → đóng gói JAR/checksum → chuẩn bị cấu hình → migrate/cấp quyền → khởi động dịch vụ → smoke HTTPS → mở lưu lượng**. Theo [runbook triển khai](docs/staging-foundation.md) và [vận hành production](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md) để thực hiện trên đúng môi trường.
+Luồng phát hành: **kiểm thử → đóng gói JAR/checksum → chuẩn bị cấu hình → migrate/cấp quyền → khởi động dịch vụ → smoke HTTPS → mở lưu lượng**. Theo [runbook triển khai](docs/operations.md#triển-khai-và-smoke) và [vận hành production](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md) để thực hiện trên đúng môi trường.
 
 Backup dùng pgBackRest/WAL tới S3; phục hồi và rollback phải đối chiếu schema, tiền thực tế và dữ liệu sau điểm khôi phục. [Script backup production](scripts/operations/production) · [Kế hoạch PITR](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/pm/wp07-s3-pitr-plan.md)
 
@@ -205,10 +205,11 @@ Backup dùng pgBackRest/WAL tới S3; phục hồi và rollback phải đối ch
 | Cần tra                              | Tài liệu                                                                                                                                                                                                        |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Từ clone mới tới API/worker local    | [Local development](docs/local-development.md)                                                                                                                                                                  |
-| Auth, session và tài khoản nhân viên | [Auth](docs/admin-auth.md) · [Staff CLI](docs/staff-commands.md)                                                                                                                                                |
-| Checkout và tiền                     | [Checkout](docs/wp03-checkout.md) · [Thanh toán thủ công](docs/wp04-manual-payments.md)                                                                                                                         |
-| Worker và thông báo                  | [Email/Telegram](docs/wp05-notifications.md) · [Tác vụ vận hành](docs/wp06-admin-worker.md)                                                                                                                     |
-| Schema, quyền và readiness           | [Migration](docs/core-migration.md) · [Quyền dữ liệu](docs/data-protection.md) · [Readiness](docs/runtime-readiness.md)                                                                                         |
+| Cấu trúc dự án                       | [Mô-đun, phân lớp và vị trí đặt code](docs/project-structure.md)                                                                                                                                                |
+| Auth, session và tài khoản nhân viên | [Auth](docs/api-integration.md#phiên-admin-và-chống-thực-hiện-lặp) · [Staff CLI](docs/data-maintenance.md#tài-khoản-nhân-viên)                                                                                  |
+| Checkout và tiền                     | [Checkout](docs/api-integration.md#catalog-và-checkout) · [Thanh toán thủ công](docs/api-integration.md#tiền-và-xử-lý-đơn)                                                                                      |
+| Worker và thông báo                  | [Email/Telegram](docs/operations.md#thử-thông-báo-cục-bộ) · [Tác vụ vận hành](docs/operations.md#cấu-hình-và-xử-lý-thông-báo)                                                                                   |
+| Schema, quyền và readiness           | [Migration và quyền runtime](docs/data-maintenance.md#migration-và-quyền-runtime) · [Readiness](docs/operations.md#chẩn-đoán-startup)                                                                           |
 | Hợp đồng hệ thống và nghiệm thu      | [Cane-MVP](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/README.md) · [Hồ sơ WP07](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md)              |
 | Bàn giao và bảo trì                  | [Hướng dẫn bàn giao](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/tai-lieu-goc/README.md) · [Vận hành](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md) |
 
@@ -224,7 +225,7 @@ Repo tài liệu hệ thống hiện private; cần quyền truy cập để m�
 
 2. Giữ ranh giới mô-đun, transaction và migration đã phát hành. Bổ sung kiểm thử đúng hành vi; chạy các lệnh liên quan ở [mục kiểm thử](#testing).
 
-3. Gửi PR có mô tả vấn đề, cách sửa và kết quả kiểm tra. Đọc [quy ước cấu trúc backend](.agents/skills/cane-backend-structure/SKILL.md) khi thay đổi source.
+3. Gửi PR có mô tả vấn đề, cách sửa và kết quả kiểm tra.
 
 Báo lỗ hổng theo [chính sách bảo mật](SECURITY.md). Loại bỏ mật khẩu, cookie, CSRF, HMAC link và dữ liệu khách khỏi Issue, PR, log và ảnh.
 

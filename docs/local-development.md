@@ -71,7 +71,7 @@ try {
 } finally { [Array]::Clear($keyBytes) }
 ```
 
-Lệnh từ chối ghi đè. Nếu file đã có, dùng key ring và active kid hiện hữu theo [hướng dẫn HMAC](order-links.md), không sinh khóa mới để chữa lỗi startup. Bảo vệ quyền đọc file bằng ACL trên Windows hoặc quyền chỉ user vận hành trên Linux.
+Lệnh từ chối ghi đè. Nếu file đã có, dùng key ring và active kid hiện hữu theo [hướng dẫn HMAC](api-integration.md#link-xem-đơn-và-hmac), không sinh khóa mới để chữa lỗi startup. Bảo vệ quyền đọc file bằng ACL trên Windows hoặc quyền chỉ user vận hành trên Linux.
 
 ## 5. Chạy hai runtime
 
@@ -109,7 +109,7 @@ Trong terminal đã build/seed ở bước 3, credential vận hành còn trong 
 pwsh -NoProfile -File scripts/staff/Manage-Staff.ps1 -Action create-owner -Username owner
 ```
 
-Nếu mở terminal mới, cấp lại `CANE_OPERATIONS_DB_URL`, `CANE_OPERATIONS_DB_USER`, `CANE_OPERATIONS_DB_PASSWORD` từ cấu hình local như bước 2–3; không dùng credential API/worker cho CLI nhân viên. [Chi tiết CLI](staff-commands.md).
+Nếu mở terminal mới, cấp lại `CANE_OPERATIONS_DB_URL`, `CANE_OPERATIONS_DB_USER`, `CANE_OPERATIONS_DB_PASSWORD` từ cấu hình local như bước 2–3; không dùng credential API/worker cho CLI nhân viên. [Chi tiết CLI](data-maintenance.md#tài-khoản-nhân-viên).
 
 ## 7. Dừng phiên local
 
@@ -119,7 +119,7 @@ Dùng Ctrl+C ở hai terminal runtime, rồi dừng Compose:
 docker compose --env-file .local/dev.env stop
 ```
 
-Volume dữ liệu được giữ lại. Đóng terminal cấu hình để bỏ các biến secret của phiên. Để thử email/Telegram, làm theo [hướng dẫn thông báo](wp05-notifications.md) với môi trường thử riêng.
+Volume dữ liệu được giữ lại. Đóng terminal cấu hình để bỏ các biến secret của phiên. Để thử email/Telegram, làm theo [hướng dẫn thông báo](operations.md#thử-thông-báo-cục-bộ) với môi trường thử riêng.
 
 <a name="live-demo"></a>
 
