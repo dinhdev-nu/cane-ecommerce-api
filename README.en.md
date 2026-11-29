@@ -84,7 +84,7 @@ One Spring Boot codebase, **one JAR running as two processes**. The five busines
 
 - PostgreSQL stores business state and staff sessions. Redis holds only public price caching and rate counters.
 
-[Transaction rules](docs/transactions.md) · [Outbox and operation receipts](docs/event-receipts-outbox.md)
+[Transaction rules](docs/api-integration.md#phiên-admin-và-chống-thực-hiện-lặp) · [Outbox and operation receipts](docs/operations.md#cấu-hình-và-xử-lý-thông-báo)
 
 <a name="local-development"></a>
 
@@ -111,7 +111,7 @@ Once prepared, load `PUBLIC_ORIGIN`, `LINK_SECRETS` and `LINK_ACTIVE_KID` as doc
 | API      | `./scripts/Run-Local.ps1 -Mode api`    | HTTP at `http://127.0.0.1:8080` |
 | Worker   | `./scripts/Run-Local.ps1 -Mode worker` | Scheduler, no HTTP listener     |
 
-Check the API with `Invoke-RestMethod http://127.0.0.1:8080/api/v1/prices`. Create a local Owner through the [staff CLI](docs/staff-commands.md) to use Admin. There are no default accounts or passwords.
+Check the API with `Invoke-RestMethod http://127.0.0.1:8080/api/v1/prices`. Create a local Owner through the [staff CLI](docs/data-maintenance.md#tài-khoản-nhân-viên) to use Admin. There are no default accounts or passwords.
 
 <a name="api"></a>
 
@@ -145,7 +145,7 @@ Invoke-RestMethod "$api/checkout/quote" -Method Post `
   -ContentType 'application/json' -Body $body
 ```
 
-A quote does not reserve stock. Order placement rechecks availability and pricing; `QUOTE_CHANGED` requires customer confirmation. Retry order placement with the same key and body according to the [checkout contract](docs/wp03-checkout.md).
+A quote does not reserve stock. Order placement rechecks availability and pricing; `QUOTE_CHANGED` requires customer confirmation. Retry order placement with the same key and body according to the [checkout contract](docs/api-integration.md#catalog-và-checkout).
 
 </details>
 
@@ -163,13 +163,13 @@ A quote does not reserve stock. Order placement rechecks availability and pricin
 | Origin and links | `PUBLIC_ORIGIN`, `LINK_SECRETS`, `LINK_ACTIVE_KID`                             | Exact FE origin and shared API/worker key ring        |
 | Notifications    | `NOTIFICATIONS_ENABLED`, `SMTP_*`, `EMAIL_*`, `TELEGRAM_*`                     | Worker; live delivery requires provider configuration |
 
-Local notifications are **disabled by default**. For local delivery tests, use [SMTP capture and Telegram mock](docs/wp05-notifications.md). These modes are not available in staging/production.
+Local notifications are **disabled by default**. For local delivery tests, use [SMTP capture and Telegram mock](docs/operations.md#thử-thông-báo-cục-bộ). These modes are not available in staging/production.
 
 - **Migrations:** [`src/main/resources/db/migration/core/`](src/main/resources/db/migration/core), run explicitly with a migration role. Runtime processes never migrate automatically.
 
 - **Test data:** catalog/settings in `scripts/dev/`, stock fixture in `src/test/resources/catalog/wp02/`; local/test only.
 
-- **Operational data:** follow the [catalog, initial stock and shop configuration guides](docs/operator-data.md). Keep secrets outside Git and separate from fixtures.
+- **Operational data:** follow the [catalog, initial stock and shop configuration guides](docs/data-maintenance.md). Keep secrets outside Git and separate from fixtures.
 
 <a name="testing"></a>
 
@@ -194,7 +194,7 @@ Nginx serves one HTTPS origin, routing pages to Next.js and `/api/v1` to the API
   <a href="docs/asset/readme/deployment-topology.png"><img src="docs/asset/readme/deployment-topology.png" width="880" alt="Nginx, FE, API, worker, PostgreSQL and Redis on Lightsail; pgBackRest sends backups and WAL to S3"></a>
 </p>
 
-Release flow: **verify → package JAR/checksum → configure → migrate/grant → start services → HTTPS smoke → admit traffic**. Follow the [deployment runbook](docs/staging-foundation.md) and [production operations guide](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md) for the target environment.
+Release flow: **verify → package JAR/checksum → configure → migrate/grant → start services → HTTPS smoke → admit traffic**. Follow the [deployment runbook](docs/operations.md#triển-khai-và-smoke) and [production operations guide](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md) for the target environment.
 
 pgBackRest sends backups and WAL to S3. Recovery and rollback require checking schema compatibility, real-world payments and changes after the recovery point. [Production backup scripts](scripts/operations/production) · [PITR plan](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/pm/wp07-s3-pitr-plan.md)
 
@@ -205,10 +205,11 @@ pgBackRest sends backups and WAL to S3. Recovery and rollback require checking s
 | Looking for                                 | Guide                                                                                                                                                                                                         |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A fresh clone through running API/worker    | [Local development](docs/local-development.en.md)                                                                                                                                                             |
-| Authentication, sessions and staff accounts | [Auth](docs/admin-auth.md) · [Staff CLI](docs/staff-commands.md)                                                                                                                                              |
-| Checkout and money                          | [Checkout](docs/wp03-checkout.md) · [Manual payments](docs/wp04-manual-payments.md)                                                                                                                           |
-| Worker and notifications                    | [Email/Telegram](docs/wp05-notifications.md) · [Operational jobs](docs/wp06-admin-worker.md)                                                                                                                  |
-| Schema, access and readiness                | [Migrations](docs/core-migration.md) · [Data access](docs/data-protection.md) · [Readiness](docs/runtime-readiness.md)                                                                                        |
+| Project structure                           | [Modules, layers and where to add code (Vietnamese)](docs/project-structure.md)                                                                                                                               |
+| Authentication, sessions and staff accounts | [Auth](docs/api-integration.md#phiên-admin-và-chống-thực-hiện-lặp) · [Staff CLI](docs/data-maintenance.md#tài-khoản-nhân-viên)                                                                                |
+| Checkout and money                          | [Checkout](docs/api-integration.md#catalog-và-checkout) · [Manual payments](docs/api-integration.md#tiền-và-xử-lý-đơn)                                                                                        |
+| Worker and notifications                    | [Email/Telegram](docs/operations.md#thử-thông-báo-cục-bộ) · [Operational jobs](docs/operations.md#cấu-hình-và-xử-lý-thông-báo)                                                                                |
+| Schema, access and readiness                | [Migrations and runtime grants](docs/data-maintenance.md#migration-và-quyền-runtime) · [Readiness](docs/operations.md#chẩn-đoán-startup)                                                                      |
 | System contracts and acceptance             | [Cane-MVP](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/README.md) · [WP07 evidence](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md)         |
 | Handover and maintenance                    | [Handover guide](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/tai-lieu-goc/README.md) · [Operations](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md) |
 
@@ -224,7 +225,7 @@ Read the [contribution guide](CONTRIBUTING.md) before opening an issue or pull r
 
 2. Preserve module boundaries, transaction rules and released migrations. Add meaningful behavioral tests and run the relevant [checks](#testing).
 
-3. Submit a PR describing the problem, solution and validation. Read the [backend structure guide](.agents/skills/cane-backend-structure/SKILL.md) before changing source.
+3. Submit a PR describing the problem, solution and validation.
 
 Report vulnerabilities using the [security policy](SECURITY.md). Remove passwords, cookies, CSRF values, HMAC order links and customer data from issues, PRs, logs and screenshots.
 

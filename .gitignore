@@ -1,6 +1,7 @@
 /target/
 /.tools/
 /.local/
+/.agents/
 .env
 .env.*
 *.env

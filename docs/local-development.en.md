@@ -71,7 +71,7 @@ try {
 } finally { [Array]::Clear($keyBytes) }
 ```
 
-The command refuses to overwrite a file. If one already exists, use its key ring and active kid according to the [HMAC guide](order-links.md); do not regenerate secrets to fix startup failures. Protect file access through Windows ACLs or owner-only permissions on Linux.
+The command refuses to overwrite a file. If one already exists, use its key ring and active kid according to the [HMAC guide](api-integration.md#link-xem-đơn-và-hmac); do not regenerate secrets to fix startup failures. Protect file access through Windows ACLs or owner-only permissions on Linux.
 
 ## 5. Start both runtimes
 
@@ -109,7 +109,7 @@ In the build/seed terminal from step 3, operational credentials remain available
 pwsh -NoProfile -File scripts/staff/Manage-Staff.ps1 -Action create-owner -Username owner
 ```
 
-In a new terminal, reload `CANE_OPERATIONS_DB_URL`, `CANE_OPERATIONS_DB_USER` and `CANE_OPERATIONS_DB_PASSWORD` from local configuration as in steps 2–3. Do not use API/worker credentials for the staff CLI. [CLI details](staff-commands.md).
+In a new terminal, reload `CANE_OPERATIONS_DB_URL`, `CANE_OPERATIONS_DB_USER` and `CANE_OPERATIONS_DB_PASSWORD` from local configuration as in steps 2–3. Do not use API/worker credentials for the staff CLI. [CLI details](data-maintenance.md#tài-khoản-nhân-viên).
 
 ## 7. Stop the local session
 
@@ -119,7 +119,7 @@ Press Ctrl+C in both runtime terminals, then stop Compose:
 docker compose --env-file .local/dev.env stop
 ```
 
-Data volumes remain intact. Close configuration terminals to discard process-local secret variables. For email/Telegram tests, follow the [notification guide](wp05-notifications.md) in a dedicated test environment.
+Data volumes remain intact. Close configuration terminals to discard process-local secret variables. For email/Telegram tests, follow the [notification guide](operations.md#thử-thông-báo-cục-bộ) in a dedicated test environment.
 
 <a name="live-demo"></a>
 

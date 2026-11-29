@@ -4,4 +4,4 @@
 
 [V002](V002__recipient_retention.sql) adds `orders.recipient_redacted_at`, constraints for redacted orders and functions for the approved recipient-data retention process. Applying the migration installs those functions. An authorized operator applies approved redactions in a separate step.
 
-Run Flyway with the migration role before starting the API and worker. The services validate the schema at startup. See the [migration runbook](../../../../../../docs/core-migration.md) for commands, runtime grants and recovery after a restore.
+Run Flyway with the migration role before starting the API and worker. The services validate the schema at startup. See the [migration runbook](../../../../../../docs/data-maintenance.md#migration-và-quyền-runtime) for commands, runtime grants and recovery after a restore.
