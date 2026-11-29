@@ -1,6 +1,6 @@
 # WP04 — Thanh toán thủ công
 
-Cửa hàng nhận COD và chuyển khoản xác nhận thủ công. Owner hoặc Operator có quyền đối chiếu giao dịch thực rồi ghi nhận trong Dashboard. Các API dưới đây ghi nhận thu, đối soát và hoàn tiền. Worker gửi thông báo sau khi giao dịch đã commit. Trạng thái outbox `queued` cho biết thông báo đang chờ gửi. [Quyết định mở bán WP07](../../cane-mvp/evidence/wp07/wp07-execution.md#wp07-go-live-20261126)
+Cửa hàng nhận COD và chuyển khoản xác nhận thủ công. Owner hoặc Operator có quyền đối chiếu giao dịch thực rồi ghi nhận trong Dashboard. Các API dưới đây ghi nhận thu, đối soát và hoàn tiền. Worker gửi thông báo sau khi giao dịch đã commit. Trạng thái outbox `queued` cho biết thông báo đang chờ gửi. [Quyết định mở bán WP07](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md#wp07-go-live-20261126)
 
 ## API và quyền
 
@@ -112,4 +112,4 @@ chỉ Owner alert. Cash không có email nhận tiền riêng. No-op không xế
 
 ## Kiểm thử
 
-`MoneyCommandsTest` và `MoneyPolicyTest` kiểm quy tắc tiền, chuẩn hóa, hash và quyền. `ManualPaymentsIT` kiểm HTTP, CSRF, quyền, SQL, đối soát, hoàn tiền, cạnh tranh và rollback. Ca kiểm pickup tại đây tập trung vào giao dịch tiền và hoàn tất đơn. Chạy `scripts/Test-Backend.ps1` từ clone BE. [Kết quả WP04](../../cane-mvp/evidence/wp04/wp04-execution.md) · [Gửi thông báo và thử lại](wp05-notifications.md) · [Kiểm luồng bàn giao](wp06-admin-worker.md)
+`MoneyCommandsTest` và `MoneyPolicyTest` kiểm quy tắc tiền, chuẩn hóa, hash và quyền. `ManualPaymentsIT` kiểm HTTP, CSRF, quyền, SQL, đối soát, hoàn tiền, cạnh tranh và rollback. Ca kiểm pickup tại đây tập trung vào giao dịch tiền và hoàn tất đơn. Chạy `scripts/Test-Backend.ps1` từ clone BE. [Kết quả WP04](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp04/wp04-execution.md) · [Gửi thông báo và thử lại](wp05-notifications.md) · [Kiểm luồng bàn giao](wp06-admin-worker.md)

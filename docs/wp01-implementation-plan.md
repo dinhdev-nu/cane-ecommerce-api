@@ -1,19 +1,19 @@
 # CANE — Kế hoạch thực hiện WP01
 
-Kế hoạch WP01 lập ngày 10/11/2026. Phần dưới giữ các nguồn, ranh giới migration, phạm vi từng task và bộ kiểm để người bảo trì xác định vùng ảnh hưởng. Kết quả 16 task và hai sửa đổi P2 được ghi trong [hồ sơ WP01](../../cane-mvp/evidence/wp01/README.md). [Đối chiếu nghiệm thu tại WP07](../../cane-mvp/evidence/wp07/wp07-execution.md#wp07-prior-work-reconciliation)
+Kế hoạch WP01 lập ngày 10/11/2026. Phần dưới giữ các nguồn, ranh giới migration, phạm vi từng task và bộ kiểm để người bảo trì xác định vùng ảnh hưởng. Kết quả 16 task và hai sửa đổi P2 được ghi trong [hồ sơ WP01](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp01/README.md). [Đối chiếu nghiệm thu tại WP07](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md#wp07-prior-work-reconciliation)
 
 ## 2. Nguồn phải đọc theo phần việc
 
 | Nội dung | Nguồn chính |
 |---|---|
-| Thẩm quyền nghiệp vụ, phạm vi | [Hợp đồng nghiệp vụ](../../cane-mvp/tai-lieu-goc/01-HOP-DONG-NGHIEP-VU.md), [SRS](../../cane-mvp/docs/01-srs.md), [Use Case](../../cane-mvp/docs/01-use-case.md) |
-| Kiến trúc, mô-đun, hướng gọi | [Thiết kế kỹ thuật](../../cane-mvp/docs/03-technical-design.md), [ADR-001](../../cane-mvp/docs/adr/0001-kien-truc-va-java-spring-boot.md), [ADR-002](../../cane-mvp/docs/adr/0002-spring-jdbc-va-transaction-sql.md) |
-| Bảng/cột/check/index/trigger/migration/seed | [Dữ liệu và hạ tầng gốc](../../cane-mvp/tai-lieu-goc/04-DU-LIEU-VA-HA-TANG.md), [nghiệm thu/triển khai gốc](../../cane-mvp/tai-lieu-goc/05-NGHIEM-THU-VA-TRIEN-KHAI.md), [thiết kế database](../../cane-mvp/docs/03-database-design.md), [SQL tham chiếu](../../cane-mvp/tai-lieu-goc/cane-mvp.sql), [kiểm schema tham chiếu](../../cane-mvp/tai-lieu-goc/tests/cane-schema-check.sql) |
-| Transaction/replay/nguồn event và outbox | [Luồng xử lý](../../cane-mvp/docs/03-processing-design.md), [API chung](../../cane-mvp/docs/03-api-design.md#common) |
-| Auth/CSRF/HMAC/rate/secret | [Bảo mật](../../cane-mvp/docs/03-security-design.md), [API auth](../../cane-mvp/docs/03-api-design.md#auth), [ADR-003](../../cane-mvp/docs/adr/0003-redis-cache-prices-va-gioi-han-tan-suat.md) |
-| Task và điều kiện đạt | [Backlog WP01](../../cane-mvp/docs/pm/backlog.md#wp01-tasks), [16 nhóm kiểm](../../cane-mvp/docs/05-test-cases.md), [Test Plan](../../cane-mvp/docs/04-test-plan.md), [DoD](../../cane-mvp/docs/pm/milestone-plan.md#dod-task) |
-| Runtime/staging/toolchain | [Vận hành](../../cane-mvp/docs/03-operations-design.md), [bộ khóa](../../cane-mvp/docs/pm/toolchain-lock.md), [Gate 3](../../cane-mvp/evidence/gates/gate-3-review.md), [README backend](../README.md) |
-| Truy vết và thay đổi | [RTM](../../cane-mvp/docs/06-rtm.md), [quy ước](../../cane-mvp/docs/00-conventions.md), [sổ CR](../../cane-mvp/docs/pm/change-requests.md) |
+| Thẩm quyền nghiệp vụ, phạm vi | [Hợp đồng nghiệp vụ](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/tai-lieu-goc/01-HOP-DONG-NGHIEP-VU.md), [SRS](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/01-srs.md), [Use Case](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/01-use-case.md) |
+| Kiến trúc, mô-đun, hướng gọi | [Thiết kế kỹ thuật](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-technical-design.md), [ADR-001](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/adr/0001-kien-truc-va-java-spring-boot.md), [ADR-002](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/adr/0002-spring-jdbc-va-transaction-sql.md) |
+| Bảng/cột/check/index/trigger/migration/seed | [Dữ liệu và hạ tầng gốc](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/tai-lieu-goc/04-DU-LIEU-VA-HA-TANG.md), [nghiệm thu/triển khai gốc](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/tai-lieu-goc/05-NGHIEM-THU-VA-TRIEN-KHAI.md), [thiết kế database](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-database-design.md), [SQL tham chiếu](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/tai-lieu-goc/cane-mvp.sql), [kiểm schema tham chiếu](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/tai-lieu-goc/tests/cane-schema-check.sql) |
+| Transaction/replay/nguồn event và outbox | [Luồng xử lý](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-processing-design.md), [API chung](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-api-design.md#common) |
+| Auth/CSRF/HMAC/rate/secret | [Bảo mật](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-security-design.md), [API auth](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-api-design.md#auth), [ADR-003](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/adr/0003-redis-cache-prices-va-gioi-han-tan-suat.md) |
+| Task và điều kiện đạt | [Backlog WP01](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/pm/backlog.md#wp01-tasks), [16 nhóm kiểm](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/05-test-cases.md), [Test Plan](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/04-test-plan.md), [DoD](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/pm/milestone-plan.md#dod-task) |
+| Runtime/staging/toolchain | [Vận hành](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md), [bộ khóa](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/pm/toolchain-lock.md), [Gate 3](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/gates/gate-3-review.md), [README backend](../README.md) |
+| Truy vết và thay đổi | [RTM](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/06-rtm.md), [quy ước](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/00-conventions.md), [sổ CR](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/pm/change-requests.md) |
 
 Đọc đúng mục liên quan ngay trước từng task và ghi tiêu chí/fixture cụ thể. Nếu có
 khác biệt ảnh hưởng contract, xử lý trước khi code phần phụ thuộc. Câu RTM còn ghi
@@ -26,7 +26,7 @@ WP01 đi theo thứ tự phụ thuộc của 16 task ở §5. Quy ước làm vi
 
 ## 4. Phân chia migration WP01-01/02
 
-[Thiết kế dữ liệu §8.1](../../cane-mvp/docs/03-database-design.md#8-phương-án-migration)
+[Thiết kế dữ liệu §8.1](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-database-design.md#8-phương-án-migration)
 quy định V001 chứa cả 3 function/11 trigger. Task 01/02 của backlog chia kiểm cấu trúc
 và kiểm sâu bảo vệ/quyền. Đề xuất giữ nguyên hợp đồng V001:
 
@@ -300,4 +300,4 @@ bằng chứng kiểm và PR đã merge, không suy từ quyết định bắt �
 
 ## 10. Nhật ký thực hiện
 
-Tra [bảng biên nhận theo từng task](../../cane-mvp/evidence/wp01/README.md) để đối chiếu commit, unit/integration test và phạm vi từng lượt. Kết quả staging và phát hành được ghi theo đúng môi trường trong [hồ sơ WP07](../../cane-mvp/evidence/wp07/wp07-execution.md#wp07-go-live-20261126).
+Tra [bảng biên nhận theo từng task](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp01/README.md) để đối chiếu commit, unit/integration test và phạm vi từng lượt. Kết quả staging và phát hành được ghi theo đúng môi trường trong [hồ sơ WP07](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md#wp07-go-live-20261126).

@@ -1,6 +1,6 @@
 # WP02-01 — Dữ liệu thử và môi trường tích hợp riêng
 
-Dùng hướng dẫn này khi cần môi trường kiểm tích hợp riêng với fixture WP02. Nguồn gốc fixture và các quyết định về chín SKU được ghi trong [biên nhận WP02-01/02](../../cane-mvp/evidence/wp02/wp02-01-02-execution.md). Để chạy hệ thống local hằng ngày, bắt đầu từ [README backend](../README.md).
+Dùng hướng dẫn này khi cần môi trường kiểm tích hợp riêng với fixture WP02. Nguồn gốc fixture và các quyết định về chín SKU được ghi trong [biên nhận WP02-01/02](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp02/wp02-01-02-execution.md). Để chạy hệ thống local hằng ngày, bắt đầu từ [README backend](../README.md).
 
 ## Dữ liệu chỉ dành cho local/test
 
@@ -242,4 +242,4 @@ foreach ($name in @('CANE_DB_URL','CANE_DB_USER','CANE_DB_PASSWORD','CANE_REDIS_
 
 ## Bằng chứng lần chuẩn bị
 
-Ngày 14/11/2026, lượt cuối đạt 24 ca tập trung và 162 unit + 233 integration. Bản ghi đủ gồm checksum JAR `1f70ab91e0e35cfd1ba0f9a0891f3b9f0c12b8bddc3d71a0ddd13473dcd7fab3`, lỗi bind cổng 55432 ở lượt trước và cách cô lập môi trường thử. [Kết quả và revision FE/BE](../../cane-mvp/evidence/wp02/wp02-01-02-execution.md). Để tra transcript cũ, mở ZIP v3 hoặc chạy `git show 16a17d6:docs/wp02-01-preparation.md` trong clone BE.
+Ngày 14/11/2026, lượt cuối đạt 24 ca tập trung và 162 unit + 233 integration. Bản ghi đủ gồm checksum JAR `1f70ab91e0e35cfd1ba0f9a0891f3b9f0c12b8bddc3d71a0ddd13473dcd7fab3`, lỗi bind cổng 55432 ở lượt trước và cách cô lập môi trường thử. [Kết quả và revision FE/BE](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp02/wp02-01-02-execution.md). Để tra transcript cũ, mở ZIP v3 hoặc chạy `git show 16a17d6:docs/wp02-01-preparation.md` trong clone BE.

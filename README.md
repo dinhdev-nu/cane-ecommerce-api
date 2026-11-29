@@ -1,88 +1,237 @@
-# CANE — API và worker
+<p align="right">
+  <strong>Tiếng Việt</strong> · <a href="README.en.md">English</a>
+</p>
 
-Một bản build Spring Boot chạy ở hai chế độ. API phục vụ catalog, checkout, xem đơn và Dashboard. Worker xử lý thông báo và các tác vụ nền. PostgreSQL lưu dữ liệu nghiệp vụ. Redis phục vụ cache giá và giới hạn tần suất. [Kiến trúc hệ thống](../cane-mvp/docs/03-technical-design.md) · [Bản BE mở bán](../cane-mvp/evidence/wp07/wp07-execution.md#wp07-go-live-20261126)
+<p align="center">
+  <a href="docs/asset/readme/backend-banner.png"><img src="docs/asset/readme/backend-banner.png" width="1000" alt="CANE backend: one build, two runtimes; API, PostgreSQL and worker"></a>
+</p>
 
-## Công cụ
+<p align="center">
+  <img src="docs/asset/readme/cane-logo.png" width="180" height="56" alt="CANE">
+</p>
 
-PowerShell 7, Temurin **25.0.5+8**, Maven **3.10.0** qua Wrapper, Docker và Compose. Image PostgreSQL và Redis đã ghim trong [compose.yaml](compose.yaml). Kiểm phiên bản bằng `pwsh -File scripts/Test-Toolchain.ps1`. Trên Windows dùng `.\mvnw.cmd`, trên Linux dùng `./mvnw`. [Bộ phiên bản của dự án](../cane-mvp/docs/pm/toolchain-lock.md)
+<h1 align="center">Cane API &amp; Worker Ecommerce</h1>
 
-## Dựng môi trường local
+<p align="center">
+  Backend cho CANE Ecommerce: đặt hàng, quản lý tiền và tồn kho,<br>cùng worker gửi thông báo và xử lý công việc nền.
+</p>
 
-Chạy ở gốc repo bằng PowerShell 7:
+<p align="center">
+  <a href="#architecture">Kiến trúc</a> ·
+  <a href="https://github.com/dinhdev-nu/cane-ecommerce-web">Frontend</a> ·
+  <a href="https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/README.md">Tài liệu hệ thống</a> ·
+  <a href="https://cane.tbdinh.xyz/">Website</a>
+</p>
+
+<p align="center">
+  <a href="pom.xml"><img src="https://img.shields.io/badge/Java-25-ED8B00?style=flat&amp;logo=openjdk&amp;logoColor=white" alt="Java 25 — OpenJDK"></a>
+  <a href="pom.xml"><img src="https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?style=flat&amp;logo=springboot&amp;logoColor=white" alt="Spring Boot 4.1.2"></a>
+  <a href="compose.yaml"><img src="https://img.shields.io/badge/PostgreSQL-18.6-4169E1?style=flat&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL 18.6"></a>
+  <a href="compose.yaml"><img src="https://img.shields.io/badge/Redis-8.10.3-FF4438?style=flat&amp;logo=redis&amp;logoColor=white" alt="Redis 8.10.3"></a>
+  <a href="https://github.com/dinhdev-nu/cane-ecommerce-api/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dinhdev-nu/cane-ecommerce-api/ci.yml?branch=main&amp;style=flat&amp;logo=githubactions&amp;logoColor=white&amp;label=CI" alt="Backend CI — GitHub Actions"></a>
+  <a href="https://github.com/dinhdev-nu/cane-ecommerce-api/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/version-v1.0.0-217A58?style=flat" alt="Phiên bản v1.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-217A58?style=flat" alt="Mã nguồn: MIT"></a>
+</p>
+
+<a name="live-demo"></a>
+
+## <img src="docs/asset/readme/sections/demo.gif" width="80" height="80" align="absmiddle" alt=""> Live Demo
+
+<table align="center" width="760">
+<tr><td width="760">
+  <video src="https://github.com/user-attachments/assets/5077e7a9-e430-4ef6-be49-149d2cb0054a" controls playsinline preload="metadata" width="760" poster="docs/asset/readme/backend-live-demo-poster.png" aria-label="Chạy backend CANE từ clone mới đến gọi API public">
+    <track kind="chapters" src="docs/asset/readme/backend-live-demo.chapters.vtt" srclang="vi" label="Tiếng Việt">
+    <a href="docs/asset/readme/backend-live-demo.mp4">Mở video MP4</a>
+  </video>
+</td></tr>
+</table>
+
+Video thao tác PowerShell thật: clone, Docker, migration, build và unit test, seed, API/worker, rồi gọi sáu API public. Giữ nguyên tốc độ gõ lệnh và nhấn Enter; tăng tốc phần kết quả và chờ.
+
+[Xem video demo · 4:43 · 1080p](docs/asset/readme/backend-live-demo.mp4) · [Hướng dẫn và mốc thời gian](docs/local-development.md#live-demo)
+
+<a name="system"></a>
+
+## <img src="docs/asset/readme/sections/system.gif" width="80" height="80" align="absmiddle" alt=""> Vai trò của backend
+
+CANE xử lý đơn hàng và tiền/tồn trong PostgreSQL, rồi giao việc gửi thông báo cho worker. Cách tách này giữ kết quả đặt hàng độc lập với lỗi của nhà cung cấp email hoặc Telegram.
+
+- **Mua hàng:** giá công khai, báo giá theo địa chỉ/nhận tại cửa hàng, tạo đơn và liên kết xem đơn riêng.
+
+- **Vận hành:** xử lý đơn, thay đổi giá/tồn, ghi nhận khoản thu, đối soát và hoàn tiền theo quyền Owner/Operator.
+
+- **Tác vụ nền:** gửi email cho khách/Owner, Telegram tới chat Owner đã cấu hình; nhắc việc và dọn phiên hết hạn.
+
+Bản hiện tại nhận **COD và chuyển khoản xác nhận thủ công**. Tự động xác nhận ngân hàng và cổng thanh toán trực tuyến chưa được tích hợp.
+
+<p align="center">
+  <a href="docs/asset/readme/system-context.png"><img src="docs/asset/readme/system-context.png" width="880" alt="Khách và nhân viên dùng FE; API và worker kết nối tới email và Telegram"></a>
+</p>
+
+<a name="architecture"></a>
+
+## <img src="docs/asset/readme/sections/architecture.gif" width="80" height="80" align="absmiddle" alt=""> Kiến trúc backend
+
+Một codebase Spring Boot, **một JAR chạy thành hai tiến trình**. Năm mô-đun nghiệp vụ là `catalog`, `checkout`, `orders`, `payments`, `admin`; `support`, `bootstrap` và `worker` cung cấp cơ chế dùng chung và runtime.
+
+<p align="center">
+  <a href="docs/asset/readme/application-architecture.png"><img src="docs/asset/readme/application-architecture.png" width="880" alt="API gọi application service; transaction ghi đơn, tồn, tiền, audit và outbox; worker gửi sau commit"></a>
+</p>
+
+- Application service sở hữu transaction; Spring JDBC/SQL truy cập dữ liệu. Đơn, thay đổi kho, sự kiện và outbox liên quan được ghi cùng transaction.
+
+- Worker đọc outbox đã commit rồi gửi tới provider; thao tác mạng nằm ngoài transaction giữ khóa.
+
+- PostgreSQL giữ dữ liệu nghiệp vụ và phiên đăng nhập. Redis chỉ phục vụ cache giá công khai và bộ đếm giới hạn tần suất.
+
+[Xem quy tắc transaction](docs/transactions.md) · [Outbox và biên nhận](docs/event-receipts-outbox.md)
+
+<a name="local-development"></a>
+
+## <img src="docs/asset/readme/sections/bootstrap.gif" width="80" height="80" align="absmiddle" alt=""> Khởi chạy local
+
+**Cần có:** PowerShell 7, Temurin **25.0.5+8**, Docker Engine **29.9.2** và Compose **5.6.1**. Repo tải Maven **3.10.0** qua Wrapper; lần đầu cần mạng để tải công cụ, dependency và image.
 
 ```powershell
-if (-not (Test-Path .local/dev.env)) { ./scripts/New-LocalEnvironment.ps1 }
-docker compose --env-file .local/dev.env up --detach --wait
+git clone https://github.com/dinhdev-nu/cane-ecommerce-api.git
+cd cane-ecommerce-api
+pwsh -File scripts/Test-Toolchain.ps1
 ```
 
-Script tạo mật khẩu riêng cho DB và Redis trong `.local/dev.env`. Compose khởi tạo các role trên volume mới và chỉ xuất cổng trên loopback. [Mẫu cấu hình](.env.example) liệt kê các biến của tiến trình.
+<a name="flyway-và-wp01"></a>
 
-<a id="flyway-và-wp01"></a>
-## Chuẩn bị database lần đầu
+**Lần đầu:** làm theo [hướng dẫn dựng local](docs/local-development.md) để tạo cấu hình riêng, khởi động PostgreSQL/Redis, migrate, cấp quyền, nạp dữ liệu thử và tạo HMAC key ring. Compose ở gốc repo chỉ chạy DB/Redis; API và worker chạy bằng Java trên máy.
 
-1. Đọc file cấu hình **local vừa tạo** và cấp credential migration cho phiên PowerShell hiện tại:
+<a name="chạy-api-và-worker"></a>
 
-   ```powershell
-   $localConfig = ConvertFrom-StringData (Get-Content -Raw -LiteralPath .local/dev.env)
-   $env:CANE_MIGRATION_URL = "jdbc:postgresql://127.0.0.1:$($localConfig.CANE_POSTGRES_PORT)/cane_local"
-   $env:CANE_MIGRATION_USER = 'cane_migrator'
-   $env:CANE_MIGRATION_PASSWORD = $localConfig.CANE_MIGRATION_PASSWORD
-   ./scripts/database/Migrate-Core.ps1
-   ```
+Sau khi chuẩn bị, nạp `PUBLIC_ORIGIN`, `LINK_SECRETS`, `LINK_ACTIVE_KID` theo hướng dẫn vào **cả hai terminal** tại gốc repo:
 
-2. Cấp quyền API và worker trên schema đã migrate:
+| Terminal | Lệnh                                   | Kết quả                          |
+| -------- | -------------------------------------- | -------------------------------- |
+| API      | `./scripts/Run-Local.ps1 -Mode api`    | HTTP tại `http://127.0.0.1:8080` |
+| Worker   | `./scripts/Run-Local.ps1 -Mode worker` | Scheduler, không mở HTTP         |
 
-   ```powershell
-   Get-Content -Raw scripts/database/Grant-Runtime.sql |
-     docker compose --env-file .local/dev.env exec -T postgres psql -X --no-password -U cane_migrator -d cane_local -v cane_api_role=cane_api -v cane_worker_role=cane_worker -f /dev/stdin
-   ```
+Kiểm API bằng `Invoke-RestMethod http://127.0.0.1:8080/api/v1/prices`. Tạo Owner local bằng [CLI nhân viên](docs/staff-commands.md) để dùng Admin; không có tài khoản hay mật khẩu mặc định.
 
-3. Để thử storefront trên **DB local mới**, build JAR và nạp chín SKU, tồn và cài đặt mẫu:
+<a name="api"></a>
 
-   ```powershell
-   $env:CANE_OPERATIONS_DB_URL = $env:CANE_MIGRATION_URL
-   $env:CANE_OPERATIONS_DB_USER = $env:CANE_MIGRATION_USER
-   $env:CANE_OPERATIONS_DB_PASSWORD = $env:CANE_MIGRATION_PASSWORD
-   $env:CANE_API_DB_USER = 'cane_api'
-   $env:CANE_WORKER_DB_USER = 'cane_worker'
-   $env:CANE_ENVIRONMENT = 'local'
-   $env:CANE_REDIS_HOST = '127.0.0.1'
-   $env:CANE_REDIS_PORT = $localConfig.CANE_REDIS_PORT
-   $env:CANE_REDIS_USER = 'cane_runtime'
-   $env:CANE_REDIS_PASSWORD = $localConfig.CANE_REDIS_PASSWORD
-   .\mvnw.cmd -B -ntp package
-   if ($LASTEXITCODE -eq 0) { ./scripts/dev/Initialize-Wp02.ps1 -Environment local }
-   ```
+## <img src="docs/asset/readme/sections/endpoints.gif" width="80" height="80" align="absmiddle" alt=""> Sử dụng API
 
-Migration phát hành nằm trong [db/migration/core](src/main/resources/db/migration/core/). V001 tạo schema lõi, V002 bổ sung chính sách dữ liệu giao nhận. Xem [migration và phục hồi](docs/core-migration.md), [quyền runtime](docs/data-protection.md), [dữ liệu và seed](docs/operator-data.md) và [tạo Owner local khi kiểm Dashboard](docs/staff-commands.md).
+Các đường dẫn dưới đây tính từ `/api/v1`. Tham số, DTO và lỗi chi tiết nằm trong [đặc tả API](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-api-design.md).
 
-## Chạy API và worker
+| Endpoint                   | Mục đích                           | Quyền                                                  |
+| -------------------------- | ---------------------------------- | ------------------------------------------------------ |
+| `GET /shop`, `GET /prices` | Cấu hình mua hàng và giá hiện hành | Công khai                                              |
+| `POST /checkout/quote`     | Tính báo giá, kiểm điều kiện mua   | Công khai                                              |
+| `POST /orders`             | Tạo đơn, kiểm lại giá/tồn          | `Idempotency-Key`                                      |
+| `GET /guest/order`         | Đọc một đơn qua liên kết riêng     | Bearer token HMAC                                      |
+| `/admin/*`                 | Đơn, khoản thu, kho và cài đặt     | Session + quyền; Origin/CSRF cho request theo hợp đồng |
 
-Tạo key ring local một lần theo [hướng dẫn HMAC](docs/order-links.md#cấu-hình-và-secret). Ví dụ sau dùng file và kid trong hướng dẫn đó. Mở hai terminal PowerShell ở gốc repo, nạp các biến sau trong **cả hai**:
+<details open>
+<summary><strong>Ví dụ PowerShell: xem giá và lấy báo giá nhận tại cửa hàng</strong></summary>
 
 ```powershell
-$env:PUBLIC_ORIGIN = 'http://localhost:3000'
-$env:LINK_SECRETS = Get-Content -Raw -LiteralPath .local/link-keys-local.json
-$env:LINK_ACTIVE_KID = 'local-20261114'
+$api = 'http://127.0.0.1:8080/api/v1'
+Invoke-RestMethod "$api/prices"
+
+$body = @{
+  items = @(@{ sku = 'cane-juice-bottle'; quantity = 1 })
+  fulfillmentMethod = 'pickup'
+  address = $null
+  paymentMethod = 'cod'
+} | ConvertTo-Json -Depth 4
+
+Invoke-RestMethod "$api/checkout/quote" -Method Post `
+  -ContentType 'application/json' -Body $body
 ```
 
-Terminal thứ nhất chạy `./scripts/Run-Local.ps1 -Mode api`. Terminal thứ hai chạy `./scripts/Run-Local.ps1 -Mode worker`. API mặc định ở `http://127.0.0.1:8080`, worker chạy nền và không mở HTTP. Kiểm API bằng `Invoke-RestMethod http://127.0.0.1:8080/api/v1/prices` rồi chạy [frontend](../cane-ui-nextjs/README.md). Thông báo mặc định tắt. [Cấu hình gửi thử trên local](docs/wp05-notifications.md)
+Báo giá không giữ hàng. API kiểm lại khi tạo đơn; `QUOTE_CHANGED` yêu cầu người mua xác nhận lại. Khi thử lại thao tác tạo đơn, giữ nguyên key và body theo [hợp đồng checkout](docs/wp03-checkout.md).
 
-Để dừng, dùng Ctrl+C ở từng terminal rồi chạy `docker compose --env-file .local/dev.env stop`. Dữ liệu thử được giữ trong volume.
+</details>
 
-## Build và kiểm tra
+<a name="configuration"></a>
 
-| Việc | Lệnh tại gốc repo |
-| --- | --- |
-| Unit test | `.\mvnw.cmd test` |
-| Đóng gói JAR gồm unit test | `.\mvnw.cmd package` |
-| Kiểm toàn bộ với Docker, PostgreSQL và Redis | `pwsh -File scripts/Test-Backend.ps1` |
+## <img src="docs/asset/readme/sections/persistence.gif" width="80" height="80" align="absmiddle" alt=""> Cấu hình và dữ liệu
 
-JAR và báo cáo Surefire/Failsafe nằm trong `target/`. Runner dùng môi trường thử riêng. Xem [quy trình CI](.github/workflows/ci.yml).
+[`.env.example`](.env.example) mô tả cấu hình. `Run-Local.ps1` đọc credential local trong `.local/dev.env`; origin và HMAC được kế thừa từ môi trường tiến trình.
 
-## Bảo trì và triển khai
+| Nhóm           | Biến chính                                                                     | Vai trò                                          |
+| -------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Runtime        | `CANE_ENVIRONMENT`, Spring profiles                                            | Chọn môi trường và `api` / `worker`              |
+| PostgreSQL     | `CANE_DB_URL`, `CANE_DB_USER`, `CANE_DB_PASSWORD`                              | Credential riêng cho từng runtime                |
+| Redis          | `CANE_REDIS_HOST`, `CANE_REDIS_PORT`, `CANE_REDIS_USER`, `CANE_REDIS_PASSWORD` | Cache và rate limit                              |
+| Origin và link | `PUBLIC_ORIGIN`, `LINK_SECRETS`, `LINK_ACTIVE_KID`                             | Origin FE chính xác và key ring chung API/worker |
+| Thông báo      | `NOTIFICATIONS_ENABLED`, `SMTP_*`, `EMAIL_*`, `TELEGRAM_*`                     | Worker; gửi thật cần cấu hình provider riêng     |
 
-- [Checkout](docs/wp03-checkout.md), [thanh toán thủ công](docs/wp04-manual-payments.md), [thông báo](docs/wp05-notifications.md), [Dashboard và worker](docs/wp06-admin-worker.md).
-- [Cấu hình, giám sát, backup và rollback](../cane-mvp/docs/03-operations-design.md). [Runbook staging](docs/staging-foundation.md) mô tả proxy và systemd. [Hồ sơ WP07](../cane-mvp/evidence/wp07/wp07-execution.md#wp07-go-live-20261126) xác định bản đã triển khai.
-- [Tệp vận hành backup production](scripts/operations/production/) gồm script pgBackRest, giám sát/cảnh báo và năm unit systemd. Xem [vị trí cài, cấu hình và lịch chạy](../cane-mvp/docs/pm/wp07-s3-pitr-plan.md#backup-production-files) trước khi phục hồi máy.
-- Các thông số local/test dùng để đối chiếu pool và timeout nằm trong [cấu hình ứng dụng](src/main/resources/application.yml), [profile API](src/main/resources/application-api.yml) và [profile worker](src/main/resources/application-worker.yml).
+Thông báo local **mặc định tắt**. Khi bật gửi thử, dùng [SMTP capture và Telegram mock](docs/wp05-notifications.md); các chế độ này không dùng cho staging/production.
+
+- **Migration:** [`src/main/resources/db/migration/core/`](src/main/resources/db/migration/core), chạy riêng bằng role migration. Runtime không tự migrate.
+
+- **Dữ liệu thử:** catalog/settings ở `scripts/dev/`, stock fixture ở `src/test/resources/catalog/wp02/`; chỉ dùng local/test.
+
+- **Dữ liệu vận hành:** dùng [luồng seed, nhập tồn và cấu hình shop](docs/operator-data.md). Giữ secret ngoài Git và tách khỏi dữ liệu mẫu.
+
+<a name="testing"></a>
+
+## <img src="docs/asset/readme/sections/verification.gif" width="80" height="80" align="absmiddle" alt=""> Kiểm thử
+
+| Kiểm tra                                       | Lệnh PowerShell tại gốc repo                                  |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| Unit test và kiểm định dạng                    | `.\mvnw.cmd -B -ntp test`                                     |
+| Đóng gói JAR, kèm unit test                    | `.\mvnw.cmd -B -ntp package`                                  |
+| Toàn bộ unit/integration trên DB và Redis thật | `pwsh -File scripts/Test-Backend.ps1`                         |
+| Cấu hình kiểu staging trên hạ tầng thử riêng   | `pwsh -File scripts/operations/Test-StagingConfiguration.ps1` |
+
+Trên Linux dùng `./mvnw` thay `.\mvnw.cmd`. `*Test` chạy Surefire; `*IT` chạy Failsafe. Integration cần Docker. JAR và báo cáo nằm trong `target/`; [CI](https://github.com/dinhdev-nu/cane-ecommerce-api/actions/workflows/ci.yml) lưu bằng chứng kiểm thử theo workflow.
+
+<a name="deployment"></a>
+
+## <img src="docs/asset/readme/sections/deployment.gif" width="80" height="80" align="absmiddle" alt=""> Triển khai
+
+Nginx phục vụ một origin HTTPS, chuyển trang tới Next.js và `/api/v1` tới API. Trên VM, API và worker dùng chung JAR nhưng có systemd service, credential DB và file môi trường riêng.
+
+<p align="center">
+  <a href="docs/asset/readme/deployment-topology.png"><img src="docs/asset/readme/deployment-topology.png" width="880" alt="Nginx, FE, API, worker, PostgreSQL và Redis trên Lightsail; pgBackRest gửi backup/WAL tới S3"></a>
+</p>
+
+Luồng phát hành: **kiểm thử → đóng gói JAR/checksum → chuẩn bị cấu hình → migrate/cấp quyền → khởi động dịch vụ → smoke HTTPS → mở lưu lượng**. Theo [runbook triển khai](docs/staging-foundation.md) và [vận hành production](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md) để thực hiện trên đúng môi trường.
+
+Backup dùng pgBackRest/WAL tới S3; phục hồi và rollback phải đối chiếu schema, tiền thực tế và dữ liệu sau điểm khôi phục. [Script backup production](scripts/operations/production) · [Kế hoạch PITR](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/pm/wp07-s3-pitr-plan.md)
+
+<a name="documentation"></a>
+
+## <img src="docs/asset/readme/sections/reference.gif" width="80" height="80" align="absmiddle" alt=""> Tài liệu kỹ thuật
+
+| Cần tra                              | Tài liệu                                                                                                                                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Từ clone mới tới API/worker local    | [Local development](docs/local-development.md)                                                                                                                                                                  |
+| Auth, session và tài khoản nhân viên | [Auth](docs/admin-auth.md) · [Staff CLI](docs/staff-commands.md)                                                                                                                                                |
+| Checkout và tiền                     | [Checkout](docs/wp03-checkout.md) · [Thanh toán thủ công](docs/wp04-manual-payments.md)                                                                                                                         |
+| Worker và thông báo                  | [Email/Telegram](docs/wp05-notifications.md) · [Tác vụ vận hành](docs/wp06-admin-worker.md)                                                                                                                     |
+| Schema, quyền và readiness           | [Migration](docs/core-migration.md) · [Quyền dữ liệu](docs/data-protection.md) · [Readiness](docs/runtime-readiness.md)                                                                                         |
+| Hợp đồng hệ thống và nghiệm thu      | [Cane-MVP](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/README.md) · [Hồ sơ WP07](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/evidence/wp07/wp07-execution.md)              |
+| Bàn giao và bảo trì                  | [Hướng dẫn bàn giao](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/tai-lieu-goc/README.md) · [Vận hành](https://github.com/dinhdev-nu/cane-ecommerce-docs/blob/main/docs/03-operations-design.md) |
+
+Repo tài liệu hệ thống hiện private; cần quyền truy cập để mở các link Cane-MVP.
+
+<a name="contributing-and-security"></a>
+
+## <img src="docs/asset/readme/sections/collaboration.gif" width="80" height="80" align="absmiddle" alt=""> Đóng góp & bảo mật
+
+Đọc [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi mở Issue hoặc PR.
+
+1. Mở Issue để thống nhất thay đổi lớn, rồi tạo nhánh từ `main`.
+
+2. Giữ ranh giới mô-đun, transaction và migration đã phát hành. Bổ sung kiểm thử đúng hành vi; chạy các lệnh liên quan ở [mục kiểm thử](#testing).
+
+3. Gửi PR có mô tả vấn đề, cách sửa và kết quả kiểm tra. Đọc [quy ước cấu trúc backend](.agents/skills/cane-backend-structure/SKILL.md) khi thay đổi source.
+
+Báo lỗ hổng theo [chính sách bảo mật](SECURITY.md). Loại bỏ mật khẩu, cookie, CSRF, HMAC link và dữ liệu khách khỏi Issue, PR, log và ảnh.
+
+<a name="license"></a>
+
+## <img src="docs/asset/readme/sections/license.gif" width="80" height="80" align="absmiddle" alt=""> Giấy phép
+
+Mã nguồn và tài liệu do dự án sở hữu trong repo BE được phát hành theo [MIT](LICENSE). Repo FE và tài liệu hệ thống có phạm vi giấy phép riêng.
+
+Dependency, logo công nghệ và tài nguyên bên thứ ba giữ giấy phép và thông báo của chủ sở hữu. Logo CANE, banner, sơ đồ và video giữ các quyền của tài nguyên bên trong; MIT không cấp quyền thương hiệu hay tái cấp phép tài nguyên bên thứ ba.
