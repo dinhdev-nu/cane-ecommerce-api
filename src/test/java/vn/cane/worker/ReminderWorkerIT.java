@@ -121,7 +121,7 @@ class ReminderWorkerIT extends AdminHttpFixture {
                 .orElseThrow();
         var source = sources.load(notification);
         assertThat(source.skip()).isFalse();
-        assertThat(source.order().items().getFirst().sku()).isEqualTo(order.sku());
+        assertThat(source.order().items()).isEmpty();
         var mail = renderer.render(notification, source);
         assertThat(mail.text()).contains(order.number());
         assertThat(mail.html())

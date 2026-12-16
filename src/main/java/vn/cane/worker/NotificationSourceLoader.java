@@ -66,6 +66,17 @@ public final class NotificationSourceLoader {
         return tx.readSnapshot(() -> snapshot(lease));
     }
 
+    static boolean includesOrderItems(OutboxLease lease, JdbcOutboxQueue.Event event) {
+        return switch (lease.kind()) {
+            case "owner_new_order" -> true;
+            case "owner_payment_due" -> false;
+            case "owner_alert" ->
+                lease.channel().equals("email")
+                        && Set.of("confirmed", "preparing", "ready_for_pickup").contains(event.ownerAlertType());
+            default -> !WITHOUT_ORDER_ITEMS.contains(lease.kind());
+        };
+    }
+
     private Source snapshot(OutboxLease lease) {
         var event = queue.event(lease.eventId());
         require(KINDS.getOrDefault(lease.kind(), Set.of()).contains(event.kind()));
@@ -74,10 +85,7 @@ public final class NotificationSourceLoader {
         boolean owner = lease.kind().startsWith("owner_");
         require(Set.of("email", "telegram").contains(lease.channel())
                 && (owner || lease.channel().equals("email")));
-        boolean includeItems = lease.channel().equals("telegram")
-                ? lease.kind().equals("owner_new_order")
-                : !WITHOUT_ORDER_ITEMS.contains(lease.kind());
-        var order = lease.orderId() == null ? null : orders.read(lease.orderId(), includeItems);
+        var order = lease.orderId() == null ? null : orders.read(lease.orderId(), includesOrderItems(lease, event));
         var receipt = lease.paymentId() == null ? null : receipts.read(lease.paymentId());
         var facts = event.facts();
         if (facts.has("paymentStatus"))
@@ -96,14 +104,16 @@ public final class NotificationSourceLoader {
                     .contains(status));
         checkId(facts, "orderId", lease.orderId());
         checkId(facts, "paymentId", lease.paymentId());
-        if (Set.of("payment_received", "refunded").contains(lease.kind())) {
+        if (event.kind().startsWith("payment_")) {
             require(receipt != null
                     && facts.path("amountVnd").isIntegralNumber()
                     && facts.path("amountVnd")
                             .bigIntegerValue()
                             .equals(java.math.BigInteger.valueOf(receipt.amountVnd()))
-                    && receipt.method().equals(facts.path("method").asString())
-                    && facts.path("isPrincipal").isBoolean()
+                    && receipt.method().equals(facts.path("method").asString()));
+        }
+        if (Set.of("payment_received", "refunded").contains(lease.kind())) {
+            require(facts.path("isPrincipal").isBoolean()
                     && facts.path("orderLinkVerified").isBoolean()
                     && facts.path("orderLinkVerified").asBoolean(false));
             require(facts.has("orderId") && facts.has("paymentId") && order != null);

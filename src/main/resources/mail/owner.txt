@@ -1,22 +1,36 @@
 {{subject}}
 Ghi nhận lúc {{eventAt}}
-{{ownerSubtitle}}
-
-Số tiền cần đối chiếu  {{total}}
-Nội dung chuyển khoản  {{number}}
+{{#newOrder}}{{method}} · {{status}}
+{{/newOrder}}{{#ownerSubtitle}}{{ownerSubtitle}}
+{{/ownerSubtitle}}{{#amount}}{{amountLabel}}  {{amount}}
+{{/amount}}{{#transfer}}Nội dung chuyển khoản  {{number}}
+{{/transfer}}{{#reference}}{{referenceLabel}}  {{reference}}…
+{{/reference}}{{#channel}}Kênh gửi  {{channel}}
+{{/channel}}{{#receiptTime}}Ghi nhận khoản thu lúc {{receiptTime}}
+{{/receiptTime}}{{#since}}{{sinceLabel}}  {{since}}
+{{/since}}{{#expiredAt}}Hết hạn lúc  {{expiredAt}}
+{{/expiredAt}}
 {{ownerInstruction}}
 
 {{buttonLabel}}  {{buttonUrl}}
 
+{{#orderHeading}}
 {{orderHeading}} · {{fulfillment}}
 Đặt lúc {{placedAt}}
+{{#recipient}}
 {{recipient}} · {{maskedPhone}}
 {{#area}}{{area}}{{/area}}
+{{/recipient}}
 {{#items}}
-{{qty}} × {{name}} ({{unit}}) · {{lineTotal}}
+{{qty}} × {{name}}{{^compact}} · {{unit}} · {{lineTotal}}{{/compact}}
 {{/items}}
+{{^hideShipping}}
 Phí giao hàng  {{shipping}}
+{{/hideShipping}}
 Tổng đơn  {{total}}
+{{#showPayment}}{{paymentStatus}}
+{{/showPayment}}
+{{/orderHeading}}
 
 CANE · Dành cho chủ cửa hàng
 Đăng nhập để xem thông tin mới nhất. Vui lòng giữ riêng email này.

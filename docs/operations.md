@@ -52,7 +52,15 @@ Tác vụ xóa thông tin giao nhận dùng [`recipient-retention.py`](../script
 
 Với `EMAIL_LANGUAGE=vi`, worker dựng HTML cho 9 loại email khách hàng từ [các mẫu trong JAR](../src/main/resources/mail). Thư ghi nhận thanh toán (`payment_received`), đang giao (`shipped`) và liên kết xem đơn (`link_resent`) bỏ truy vấn mặt hàng, kể cả khi tạo dòng xem trước. Thư đang giao hiển thị số tiền cần trả nếu khách chưa thanh toán. Sáu loại còn lại giữ chi tiết đơn theo dữ liệu lúc đặt. Trạng thái và khoản thu hoặc hoàn lấy theo sự kiện. Mẫu không chứa thông tin người nhận hay ghi chú nội bộ. Link xem đơn dùng `PUBLIC_ORIGIN` và phiên bản còn hiệu lực tại lúc gửi.
 
-Với email chủ cửa hàng, [mẫu nhắc chuyển khoản](../src/main/resources/mail/owner.html) dùng chung cho lần đầu (`owner_payment_due`) và lần nhắc lại (`owner_alert` có `alertType=payment_due`). Cả hai dùng ảnh `cho-chuyen-khoan.png`, ghi số tiền cần đối chiếu và mã đơn. Nút mở `/admin/orders` trên `PUBLIC_ORIGIN`. Thư chỉ hiển thị bốn số cuối của điện thoại và không chứa liên kết riêng của khách. Worker kiểm tra lại điều kiện trước khi gửi. Các email chủ cửa hàng khác và chế độ `en` giữ định dạng cũ.
+[Mẫu thư chủ cửa hàng](../src/main/resources/mail/owner.html) và [bản văn bản thuần](../src/main/resources/mail/owner.txt) dùng cho đơn mới, nhắc chuyển khoản và cảnh báo vận hành. Cả lần nhắc đầu và các lần nhắc lại đều dùng chung mẫu. Nút xử lý mở `PUBLIC_ORIGIN/admin/orders` và yêu cầu đăng nhập. Thư có đơn liên quan chỉ hiện bốn số cuối của điện thoại. Đơn đã ẩn danh bỏ thông tin người nhận. Thư về khoản thu chưa xác minh bỏ mã đơn và chi tiết đơn hàng. Thư chờ hoàn ghi tổng đơn để chủ cửa hàng đối chiếu khoản chính trước khi hoàn.
+
+| Email chủ cửa hàng | Sản phẩm |
+|---|---|
+| Đơn mới, đơn đã xác nhận chờ chuẩn bị | Tên, số lượng, quy cách, giá và ảnh theo SKU nếu có |
+| Đang chuẩn bị quá lâu, khách chưa đến lấy | Tên và số lượng |
+| Nhắc chuyển khoản, yêu cầu hủy, lỗi giao, COD chưa thu, chờ hoàn, đối soát, liên kết hết hạn, lỗi gửi | Bỏ truy vấn mặt hàng và tên sản phẩm trong dòng xem trước |
+
+Mẫu CANE mới áp dụng khi `EMAIL_LANGUAGE=vi`. Cấu hình `en` vẫn dùng định dạng cũ. Dùng dữ liệu giả lập để kiểm tra thư tiếng Việt. Với đơn tại quầy, kiểm tra phương thức thanh toán và bảo đảm thư chủ cửa hàng không hiện phí giao hàng. Với cảnh báo không có đơn, đối chiếu mã khoản thu hoặc mã thông báo và hướng dẫn xử lý.
 
 Khi kiểm trên Mailpit, đối chiếu phần văn bản và HTML. Worker nhúng PNG từ `mail/images/` bằng Content-ID, mỗi ảnh một lần trong thư dù được dùng lại. Ảnh sản phẩm chọn theo SKU. SKU chưa có ảnh vẫn hiển thị tên và giá. Kiểm cả trường hợp liên kết hết hạn và khi thiết bị chặn ảnh.
 

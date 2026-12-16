@@ -49,9 +49,7 @@ public final class NotificationRenderer {
         if (vietnamese && owner && lease.channel().equals("telegram")) {
             return TelegramTemplate.render(lease, source, origin);
         }
-        if (vietnamese && lease.channel().equals("email") && EmailTemplates.isOwnerReminder(lease, event)) {
-            return emails.owner(lease, source);
-        }
+        if (vietnamese && owner && lease.channel().equals("email")) return emails.owner(lease, source);
         var facts = event.facts();
         boolean reviewedReceipt = lease.kind().equals("payment_received")
                 && "close_review".equals(facts.path("action").asString(""));
@@ -149,12 +147,17 @@ public final class NotificationRenderer {
         String viewUrl = null;
         if (!owner) {
             var row = source.order().order();
+            if (vietnamese) appendCustomerDetails(text, lease.kind(), source);
             var link = new OrderLinkState(row.id(), row.linkVersion(), row.linkExpiresAt());
             if (link.validAt(clock.instant())) {
                 viewUrl = origin + "/orders/view#t=" + tokens.sign(link).value();
                 text.append(copy("View order: ", "Xem đơn của bạn: "))
                         .append(viewUrl)
                         .append('\n');
+                if (vietnamese && lease.kind().equals("link_resent"))
+                    text.append("Có hiệu lực đến ")
+                            .append(timestamp(link.expiresAt()))
+                            .append(" (giờ Việt Nam)\n");
             } else {
                 expiredId = row.id();
                 expiredVersion = row.linkVersion();
@@ -168,6 +171,8 @@ public final class NotificationRenderer {
         if (phone != null)
             text.append(copy("Support: ", "Hỗ trợ bạn: ")).append(phone).append('\n');
         if (zalo != null) text.append("Zalo: ").append(zalo).append('\n');
+        if (vietnamese && (phone == null || phone.isBlank()) && (zalo == null || zalo.isBlank()))
+            text.append("Liên hệ CANE: ").append(origin).append("/contact\n");
         String body = text.toString();
         if (vietnamese && !owner && lease.channel().equals("email")) {
             var email = emails.render(lease, source, viewUrl);
@@ -184,6 +189,31 @@ public final class NotificationRenderer {
                 "<!doctype html><html><body><pre style=\"white-space:pre-wrap\">" + html + "</pre></body></html>",
                 expiredId,
                 expiredVersion);
+    }
+
+    private static void appendCustomerDetails(StringBuilder text, String kind, NotificationSourceLoader.Source source) {
+        var row = source.order().order();
+        var facts = source.event().facts();
+        String payment = facts.path("paymentStatus").asString("");
+        if (kind.equals("ready_pickup")) {
+            var store = row.store();
+            for (String key : java.util.List.of("name", "address", "openingHours", "pickupGuidance")) {
+                String detail = text(store, key);
+                if (detail == null || detail.isBlank()) continue;
+                if (key.equals("openingHours")) text.append("Giờ mở cửa: ");
+                text.append(detail).append('\n');
+            }
+        }
+        if (payment.equals("unpaid") && (kind.equals("shipped") || kind.equals("ready_pickup"))) {
+            text.append(kind.equals("shipped") ? "Trả khi nhận hàng: " : "Trả tiền mặt tại quầy: ")
+                    .append(money(row.total()))
+                    .append('\n');
+        }
+        if (payment.equals("refund_pending") && (kind.equals("cancelled") || kind.equals("delivery_failed_closed"))) {
+            var amount = facts.path("amountVnd");
+            if (amount.isIntegralNumber() && amount.asLong() > 0)
+                text.append("Số tiền chờ hoàn: ").append(money(amount.asLong())).append('\n');
+        }
     }
 
     private String title(String kind) {

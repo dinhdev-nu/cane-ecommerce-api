@@ -16,7 +16,6 @@ import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
 import vn.cane.admin.application.CheckoutSettings;
 import vn.cane.orders.application.GuestOrderRepository;
-import vn.cane.orders.application.NotificationOrderReader;
 
 /** The templates receive only display values, never an event, a receipt or a persistence row. */
 final class EmailTemplates {
@@ -43,34 +42,88 @@ final class EmailTemplates {
         }
     }
 
-    private Map<String, Object> model(OutboxLease lease, NotificationSourceLoader.Source source) {
+    private Map<String, Object> model(NotificationSourceLoader.Source source) {
         NotificationRenderer.validateOrigin(origin);
         var model = new HashMap<String, Object>();
         model.put("eventAt", timestamp(source.event().at()));
-        if (source.order() == null) throw new IllegalStateException("Missing order for email");
-        order(model, lease.kind(), source);
         return model;
     }
 
-    static boolean isOwnerReminder(OutboxLease lease, JdbcOutboxQueue.Event event) {
-        return lease.kind().equals("owner_payment_due")
-                || (lease.kind().equals("owner_alert")
-                        && event.kind().equals("owner_alert")
-                        && "payment_due".equals(event.facts().path("alertType").asString("")));
-    }
-
     NotificationRenderer.Rendered owner(OutboxLease lease, NotificationSourceLoader.Source source) {
-        var model = model(lease, source);
+        var model = model(source);
         var data = source.order();
-        var row = data.order();
+        var event = source.event();
         model.put("owner", true);
         model.put("buttonUrl", origin + "/admin/orders");
-        model.put("recipient", row.name());
-        model.put("maskedPhone", data.phoneMasked());
-        boolean pickup = row.fulfillment().equals("pickup");
-        String area = pickup ? value(row.store(), "name") : value(row.address(), "wardName");
-        if (!area.isBlank()) model.put("area", (pickup ? "Nhận tại " : "Khu vực giao · ") + area);
+        if (data != null) model.put("number", data.order().number());
+        boolean placed = lease.kind().equals("owner_new_order");
         boolean first = lease.kind().equals("owner_payment_due");
+        boolean transfer = first || event.ownerAlertType().equals("payment_due");
+        String title;
+        if (placed || transfer) {
+            order(model, lease, source);
+            title = placed ? newOrder(model, source) : reminder(model, first);
+        } else {
+            var alert = OwnerAlert.populate(model, source);
+            title = alert.title();
+            model.put("ownerTitle", title);
+            model.put("ownerInstruction", alert.action());
+            model.put("image", alert.image());
+            model.put("buttonLabel", alert.button());
+            if (event.ownerAlertType().equals("ready_for_pickup")
+                    && "unpaid".equals(data.order().paymentStatus())) {
+                model.put("amountLabel", "Thu tại quầy");
+                model.put("amount", money(data.order().total()));
+            }
+            if (!model.containsKey("reference")) {
+                order(model, lease, source);
+                model.put(
+                        "orderHeading",
+                        event.ownerAlertType().equals("confirmed") ? "Phiếu soạn hàng" : "Đơn liên quan");
+            }
+        }
+        if (model.containsKey("orderHeading")
+                && data.order().name() != null
+                && data.order().phone() != null) {
+            var row = data.order();
+            model.put("recipient", row.name().replaceAll("(?U)\\s+", " ").strip());
+            model.put("maskedPhone", data.phoneMasked());
+            boolean pickup = row.fulfillment().equals("pickup");
+            String area = pickup ? value(row.store(), "name") : value(row.address(), "wardName");
+            if (!area.isBlank()) model.put("area", (pickup ? "Nhận tại " : "Khu vực giao · ") + area);
+        }
+        String subject = title
+                + (model.containsKey("number") ? " · " + model.get("number") : " · " + model.get("reference") + "…");
+        model.put("subject", subject);
+        model.putIfAbsent("preheader", model.get("ownerInstruction"));
+        return new NotificationRenderer.Rendered(
+                subject, ownerText.execute(model).strip(), template.execute(model), null, 0);
+    }
+
+    private static String newOrder(Map<String, Object> model, NotificationSourceLoader.Source source) {
+        var event = source.event();
+        String status = event.toStatus() == null ? value(event.facts(), "status") : event.toStatus();
+        boolean waiting = "awaiting_payment".equals(status);
+        boolean pickup = source.order().order().fulfillment().equals("pickup");
+        model.put("newOrder", true);
+        model.put("status", NotificationRenderer.vietnameseState(status));
+        model.put("orderHeading", "Phiếu soạn hàng");
+        model.put("buttonLabel", waiting ? "Kiểm tra chuyển khoản" : "Mở đơn để chuẩn bị");
+        model.put(
+                "ownerInstruction",
+                waiting
+                        ? "Đối chiếu mã đơn và số tiền. Chờ xác nhận thanh toán trước khi chuẩn bị."
+                        : pickup
+                                ? "Báo khách khi đơn sẵn sàng và thu tiền tại quầy khi khách đến nhận."
+                                : "Kiểm tra địa chỉ trong trang quản trị trước khi bàn giao. Thu tiền khi giao hàng.");
+        return "Đơn mới · " + (waiting ? "Chờ chuyển khoản" : model.get("fulfillment")) + " · " + model.get("total");
+    }
+
+    private static String reminder(Map<String, Object> model, boolean first) {
+        model.put("transfer", true);
+        model.put("image", "cho-chuyen-khoan");
+        model.put("amountLabel", "Số tiền cần đối chiếu");
+        model.put("amount", model.get("total"));
         model.put("ownerTitle", first ? "Kiểm tra chuyển khoản" : "Đơn vẫn chờ chuyển khoản");
         model.put(
                 "ownerSubtitle",
@@ -82,14 +135,12 @@ final class EmailTemplates {
                 "Đơn vẫn được giữ sau giờ nhắc. Nếu chưa thấy tiền vào tài khoản, hãy liên hệ khách để kiểm tra.");
         model.put("orderHeading", "Đơn cần đối chiếu");
         model.put("buttonLabel", "Kiểm tra đơn chờ tiền");
-        String title = first ? "Kiểm tra chuyển khoản " + model.get("total") : "Đơn vẫn chờ xác nhận chuyển khoản";
-        String subject = title + " · " + row.number();
-        model.put("subject", subject);
-        return new NotificationRenderer.Rendered(subject, ownerText.execute(model), template.execute(model), null, 0);
+        return first ? "Kiểm tra chuyển khoản " + model.get("total") : "Đơn vẫn chờ xác nhận chuyển khoản";
     }
 
     Email render(OutboxLease lease, NotificationSourceLoader.Source source, String viewUrl) {
-        var model = model(lease, source);
+        var model = model(source);
+        order(model, lease, source);
         model.put("owner", false);
         model.put("origin", origin);
         model.put("buttonUrl", viewUrl == null ? "" : viewUrl);
@@ -103,8 +154,10 @@ final class EmailTemplates {
         return new Email(subject, template.execute(model));
     }
 
-    private static void order(Map<String, Object> model, String kind, NotificationSourceLoader.Source source) {
+    private static void order(Map<String, Object> model, OutboxLease lease, NotificationSourceLoader.Source source) {
+        String kind = lease.kind();
         var data = source.order();
+        if (data == null) throw new IllegalStateException("Missing order for email");
         var row = data.order();
         String payment = source.event().facts().path("paymentStatus").asString("");
         model.put("number", row.number());
@@ -123,18 +176,20 @@ final class EmailTemplates {
         model.put(
                 "showPayment",
                 switch (kind) {
-                    case "order_placed", "completed", "cancelled", "delivery_failed_closed" -> true;
+                    case "order_placed", "owner_new_order", "completed", "cancelled", "delivery_failed_closed" -> true;
                     default -> false;
                 });
-        orderDetails(model, data);
-    }
-
-    private static void orderDetails(Map<String, Object> model, NotificationOrderReader.Data data) {
-        var row = data.order();
+        model.put("hideShipping", pickup && kind.startsWith("owner_"));
         model.put("placedAt", timestamp(row.createdAt()));
         model.put("subtotal", money(row.subtotal()));
         model.put("shipping", money(row.shippingFee()));
-        model.put("items", data.items().stream().map(EmailTemplates::line).toList());
+        if (!NotificationSourceLoader.includesOrderItems(lease, source.event())) return;
+        boolean compact =
+                kind.equals("owner_alert") && !source.event().ownerAlertType().equals("confirmed");
+        model.put("compact", compact);
+        model.put(
+                "items",
+                data.items().stream().map(entry -> line(entry, compact)).toList());
         String summary = data.items().stream()
                 .limit(2)
                 .map(it -> it.item().quantity() + " × " + it.item().name())
@@ -143,8 +198,9 @@ final class EmailTemplates {
         model.put("preheader", summary + " · " + model.get("fulfillment") + " · " + model.get("total"));
     }
 
-    private static Map<String, Object> line(GuestOrderRepository.ItemSnapshot line) {
+    private static Map<String, Object> line(GuestOrderRepository.ItemSnapshot line, boolean compact) {
         var item = line.item();
+        if (compact) return Map.of("name", item.name(), "qty", item.quantity());
         String image = switch (line.sku()) {
             case "cane-juice-cup" -> "nuoc-mia";
             case "cane-tea" -> "tra-mia";

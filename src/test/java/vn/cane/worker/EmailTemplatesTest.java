@@ -173,10 +173,20 @@ class EmailTemplatesTest {
                         "•••• 5982",
                         "Phú Xuân",
                         "cid:cho-chuyen-khoan.png@cane",
+                        "href=\"" + ORIGIN + "/admin/orders\"")
+                .doesNotContain(
+                        "Trà mía",
+                        "Giấm mía",
                         "cid:tra-mia.png@cane",
                         "cid:cane-vinegar.png@cane",
-                        "href=\"" + ORIGIN + "/admin/orders\"")
-                .doesNotContain("cid:nhac.png", "/orders/view", "#t=", "0000005982", "HIDDEN", "<pre ", "{{");
+                        "cid:nhac.png",
+                        "/orders/view",
+                        "#t=",
+                        "0000005982",
+                        "HIDDEN",
+                        "<pre ",
+                        "{{");
+        assertThat(message.text()).doesNotContain("Trà mía", "Giấm mía");
         assertThat(message.expiredOrderId()).isNull();
     }
 

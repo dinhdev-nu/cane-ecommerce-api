@@ -20,7 +20,7 @@
     {{^placed}}
     <p class="muted" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#435D4A;margin-top:3px;">Đặt lúc {{placedAt}}</p>
     {{/placed}}
-    {{#owner}}
+    {{#recipient}}
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
       <tr>
         <td align="left" valign="middle" style="padding:12px 0 0;">
@@ -34,7 +34,7 @@
     {{#area}}
     <p class="muted sm" style="margin:3px 0 0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#435D4A;">{{area}}</p>
     {{/area}}
-    {{/owner}}
+    {{/recipient}}
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
       <tr><td align="left" valign="middle" style="font-size:1px;height:13px;line-height:13px;" height="13">&nbsp;</td></tr>
     </table>
@@ -43,6 +43,12 @@
     </table>
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
       {{#items}}
+      {{#compact}}
+      <tr><td style="padding:7px 0 0;">
+        <p class="ink" style="margin:0;font:400 17px/24px Arial,Helvetica,sans-serif;color:#163B27;overflow-wrap:anywhere;"><strong class="green" style="color:#00663F;">{{qty}}&nbsp;×&nbsp;</strong>{{name}}</p>
+      </td></tr>
+      {{/compact}}
+      {{^compact}}
       <tr>
         <td align="left" valign="middle" class="rule" style="width:16%;padding:14px 7px 14px 0;border-bottom:1px solid #C9CEB5;" width="16%">{{#image}}<img src="cid:{{image}}.png@cane" alt="{{name}}" width="54" style="display:block;border:0;width:100%;max-width:54px;height:auto;font:13px/17px Arial,sans-serif;color:#435D4A;">{{/image}}</td>
         <td align="left" valign="middle" class="rule" style="padding:14px 0;border-bottom:1px solid #C9CEB5;padding-right:5px;">
@@ -54,11 +60,13 @@
           <p class="ink each" style="margin:0;font:700 18px/24px Arial,Helvetica,sans-serif;color:#163B27;overflow-wrap:anywhere;">{{lineTotal}}</p>
         </td>
       </tr>
+      {{/compact}}
       {{/items}}
     </table>
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
       <tr><td align="left" valign="middle" style="font-size:1px;height:11px;line-height:11px;" height="11">&nbsp;</td></tr>
     </table>
+    {{^hideShipping}}
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
       <tr>
         <td align="left" valign="middle" style="padding:3px 0;">
@@ -80,6 +88,7 @@
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
       <tr><td align="left" valign="middle" style="font-size:1px;height:6px;line-height:6px;" height="6">&nbsp;</td></tr>
     </table>
+    {{/hideShipping}}
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
       <tr>
         <td align="left" valign="middle" style="padding:0;">

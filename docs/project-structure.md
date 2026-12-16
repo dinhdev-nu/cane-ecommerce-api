@@ -148,8 +148,9 @@ src/main/java/vn/cane/
     ├── NotificationDispatcher.java
     ├── NotificationSourceLoader.java
     ├── NotificationRenderer.java
-    ├── EmailTemplates.java                # Bố cục chung, chi tiết đơn và thư nhắc chủ cửa hàng
+    ├── EmailTemplates.java                # Bố cục email, chi tiết đơn và thư chủ cửa hàng
     ├── CustomerEmail.java                 # Tiêu đề và nội dung gửi khách theo sự kiện
+    ├── OwnerAlert.java                    # Dữ kiện và hướng dẫn xử lý chung cho email và Telegram
     ├── TelegramTemplate.java              # Nội dung và hướng dẫn xử lý trên Telegram
     └── ConfiguredNotificationProvider.java
 ```

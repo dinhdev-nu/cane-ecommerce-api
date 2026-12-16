@@ -16,7 +16,7 @@ import vn.cane.orders.application.GuestOrderRepository;
 import vn.cane.orders.application.GuestOrderView;
 import vn.cane.orders.application.NotificationOrderReader;
 
-class TelegramTemplateTest {
+class OwnerNotificationTest {
     private static final Instant TIME = Instant.parse("2026-12-15T02:12:00Z");
     private static final String ORIGIN = "https://shop.example.invalid";
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -31,6 +31,12 @@ class TelegramTemplateTest {
     })
     void newOrdersUsePlacedFactsAndOnlyPublicItemFields(
             String fulfillment, boolean bank, String label, String method, String amount) {
+        var mail = email("order_placed", fulfillment, bank);
+        assertThat(mail.html())
+                .contains("Phiếu soạn hàng", "cid:nuoc-mia.png@cane", "Nước mía &amp; tắc", amount)
+                .doesNotContain("Đã hủy", "Đã hoàn tiền");
+        assertThat(mail.text()).contains("2 × Nước mía & tắc", amount, bank ? "Chờ thanh toán" : "Đã xác nhận");
+        if (fulfillment.equals("pickup")) assertThat(mail.html()).doesNotContain("Phí giao hàng", "Tiền mặt (COD)");
         var text = render("order_placed", fulfillment, bank, false).text();
         assertThat(text)
                 .contains(
@@ -48,6 +54,7 @@ class TelegramTemplateTest {
                         "Túi 100 g",
                         bank ? "Chờ thanh toán" : "Đã xác nhận")
                 .doesNotContain("Đã hủy", "Đã hoàn tiền", "HIDDEN", "cane-tea", "\n\n\n");
+        assertThat(text).containsSubsequence(amount, "2 ×", "Nước mía");
         if (fulfillment.equals("pickup"))
             assertThat(text).contains("CANE Hạ Lang").doesNotContain("Phí giao", "Phú Xuân");
         else assertThat(text).contains("Phường Phú Xuân", "Tạm tính  65.000đ", "Phí giao hàng  30.000đ");
@@ -76,7 +83,21 @@ class TelegramTemplateTest {
         "repeat_failure, Lỗi gửi"
     })
     void eachAlertIdentifiesTheNextActionWithoutRawFacts(String type, String expected) {
-        var message = render(type, "delivery", !type.equals("cod_unpaid"), false);
+        String fulfillment = type.equals("ready_for_pickup") ? "pickup" : "delivery";
+        var mail = email(type, fulfillment, !type.equals("cod_unpaid"));
+        String body = mail.html() + "\n" + mail.text();
+        if (type.equals("link_expired"))
+            assertThat(body).contains("Hết hạn lúc", "CANE8K2M4Q").doesNotContain("null", "••••", "Phú Xuân");
+        if (type.equals("confirmed")) assertThat(body).contains("cid:nuoc-mia.png@cane", "Ly 500 ml");
+        else if (type.equals("preparing") || type.equals("ready_for_pickup")) {
+            assertThat(mail.html()).contains("Nước mía &amp; tắc");
+            assertThat(mail.text()).contains("2 × Nước mía & tắc", "Thu Hà").doesNotContain("Thu\n");
+            assertThat(body).doesNotContain("cid:nuoc-mia.png@cane", "Ly 500 ml", "15.000đ");
+        } else assertThat(body).doesNotContain("Nước mía", "Trà mía", "cid:nuoc-mia.png@cane");
+        if (type.startsWith("payment_") && !type.equals("payment_due") && !type.equals("payment_applied"))
+            assertThat(body).contains("35.000đ", "64c3b7ea").doesNotContain("CANE8K2M4Q", "•••• 5982", "95.000đ");
+        if (type.equals("refund_pending")) assertThat(body).contains("Tổng đơn").doesNotContain("Số tiền chờ hoàn");
+        var message = render(type, fulfillment, !type.equals("cod_unpaid"), false);
         assertThat(message.telegramButtonUrl()).isEqualTo(ORIGIN + "/admin/orders");
         assertThat(message.expiredOrderId()).isNull();
         String text = message.text();
@@ -114,14 +135,20 @@ class TelegramTemplateTest {
             assertThat(text).contains("tiến độ đơn").doesNotContain("trước khi bàn giao", "đã hủy");
         if (type.equals("payment_received") || type.equals("payment_refunded") || type.equals("payment_resolved"))
             assertThat(text).contains("35.000đ", "64c3b7ea").doesNotContain("CANE8K2M4Q", PAYMENT.toString());
-        if (type.equals("repeat_failure")) assertThat(text).contains("82bc591d", "Hết lượt gửi lúc", "Telegram");
+        if (type.equals("repeat_failure")) {
+            assertThat(text)
+                    .contains("82bc591d", "Hết lượt gửi lúc", "Telegram")
+                    .doesNotContain("CANE8K2M4Q");
+            assertThat(body).contains("82bc591d", "Telegram").doesNotContain("CANE8K2M4Q", "Thu Hà");
+        }
         if (type.equals("notification_exhausted"))
             assertThat(text).contains("82bc591d", "Email").doesNotContain("Nhắc lại");
     }
 
     @Test
     void olderRemindersDoNotUseOrderPlacementAsTheStartOfTheWait() {
-        var text = render("preparing", "pickup", false, false, false).text();
+        var text =
+                render("preparing", "pickup", false, false, false, "telegram").text();
         assertThat(text)
                 .contains("Kiểm tra tiến độ", "CANE Hạ Lang", "09:12")
                 .doesNotContain("Bắt đầu chuẩn bị", "07:12");
@@ -143,18 +170,31 @@ class TelegramTemplateTest {
 
     private static NotificationRenderer.Rendered render(
             String type, String fulfillment, boolean bank, boolean longOrder) {
-        return render(type, fulfillment, bank, longOrder, true);
+        return render(type, fulfillment, bank, longOrder, true, "telegram");
+    }
+
+    private static NotificationRenderer.Rendered email(String type, String fulfillment, boolean bank) {
+        var mail = render(type, fulfillment, bank, false, true, "email");
+        assertThat(mail.subject()).isNotBlank();
+        for (String content : List.of(mail.html(), mail.text())) {
+            assertThat(content)
+                    .contains(ORIGIN + "/admin/orders")
+                    .doesNotContain(
+                            "HIDDEN", "0000005982", "<pre ", "#t=", "/orders/view", "{{", "owner_alert", "Attention:");
+        }
+        assertThat(mail.html()).contains("cid:cane.png@cane");
+        return mail;
     }
 
     private static NotificationRenderer.Rendered render(
-            String type, String fulfillment, boolean bank, boolean longOrder, boolean hasSince) {
+            String type, String fulfillment, boolean bank, boolean longOrder, boolean hasSince, String channel) {
         boolean placed = type.equals("order_placed");
         boolean first = type.equals("owner_payment_due");
         boolean receipt = type.startsWith("payment_") && !type.equals("payment_due");
         boolean applied = type.equals("payment_applied");
-        boolean noOrder = (receipt && !type.equals("payment_received") && !applied) || type.equals("repeat_failure");
+        boolean noOrder = receipt && !type.equals("payment_received") && !applied;
         var id = noOrder ? null : UUID.randomUUID();
-        var paymentId = receipt ? PAYMENT : null;
+        var paymentId = receipt || type.equals("repeat_failure") ? PAYMENT : null;
         String kind = placed ? "owner_new_order" : first ? "owner_payment_due" : "owner_alert";
         String eventKind = switch (type) {
             case "order_placed",
@@ -182,8 +222,8 @@ class TelegramTemplateTest {
                     .put("orderLinkVerified", applied);
         String status = placed ? bank ? "awaiting_payment" : "confirmed" : null;
         var event = new JdbcOutboxQueue.Event(id, paymentId, eventKind, status, facts, TIME);
-        var lease = new OutboxLease(
-                UUID.randomUUID(), kind, id, paymentId, UUID.randomUUID(), "telegram", "123456", 1, TIME);
+        var lease =
+                new OutboxLease(UUID.randomUUID(), kind, id, paymentId, UUID.randomUUID(), channel, "123456", 1, TIME);
         long shipping = fulfillment.equals("pickup") ? 0 : 30000;
         var row = new GuestOrderRepository.Snapshot(
                 id,
@@ -191,9 +231,9 @@ class TelegramTemplateTest {
                 "cancelled",
                 "refunded",
                 fulfillment,
-                "HIDDEN",
-                "0000005982",
-                "HIDDEN",
+                type.equals("link_expired") ? null : "Thu\n Hà",
+                type.equals("link_expired") ? null : "0000005982",
+                type.equals("link_expired") ? null : "HIDDEN",
                 JSON.createObjectNode().put("wardName", "Phường Phú Xuân").put("line1", "HIDDEN"),
                 JSON.createObjectNode().put("name", "CANE Hạ Lang").put("address", "HIDDEN"),
                 65000,

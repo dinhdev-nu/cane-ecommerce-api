@@ -1,6 +1,9 @@
 <b>{{title}}</b>
 {{#number}}<code>{{number}}</code>  ·  {{/number}}<i>{{time}}</i>
 
+{{#amount}}
+{{amountLabel}}  <b>{{amount}}</b>
+{{/amount}}
 {{#fulfillment}}
 <b>{{fulfillment}}</b>{{#area}}  ·  {{area}}{{/area}}
 {{/fulfillment}}
@@ -31,9 +34,6 @@ Mốc kiểm tra  {{dueAt}}
 {{#expiredAt}}
 Hết hạn lúc  {{expiredAt}}
 {{/expiredAt}}
-{{#amount}}
-{{amountLabel}}  <b>{{amount}}</b>
-{{/amount}}
 {{#channel}}
 Kênh gửi  <b>{{channel}}</b>
 {{/channel}}
