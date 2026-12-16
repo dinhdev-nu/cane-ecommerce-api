@@ -74,7 +74,9 @@ public final class NotificationSourceLoader {
         boolean owner = lease.kind().startsWith("owner_");
         require(Set.of("email", "telegram").contains(lease.channel())
                 && (owner || lease.channel().equals("email")));
-        boolean includeItems = !WITHOUT_ORDER_ITEMS.contains(lease.kind());
+        boolean includeItems = lease.channel().equals("telegram")
+                ? lease.kind().equals("owner_new_order")
+                : !WITHOUT_ORDER_ITEMS.contains(lease.kind());
         var order = lease.orderId() == null ? null : orders.read(lease.orderId(), includeItems);
         var receipt = lease.paymentId() == null ? null : receipts.read(lease.paymentId());
         var facts = event.facts();
@@ -132,9 +134,23 @@ public final class NotificationSourceLoader {
             require(Set.of("before_handover", "delivery_failed")
                     .contains(facts.path("cancelKind").asString("")));
         boolean skip = false;
+        String failedChannel = null;
         if (lease.kind().equals("owner_payment_due")) skip = !manualDue(order);
-        if (lease.kind().equals("owner_alert")) skip = !alertNeeded(event, order, receipt);
-        return new Source(event, order, receipt == null ? null : receipt.confirmedAt(), settings.read(), skip);
+        if (lease.kind().equals("owner_alert")) {
+            if (event.ownerAlertType().equals("notification_exhausted")) {
+                failedChannel =
+                        queue.exhaustedChannel(uuid(facts.path("failedOutboxId").asString("")));
+                skip = failedChannel == null;
+            } else skip = !alertNeeded(event, order, receipt);
+        }
+        return new Source(
+                event,
+                order,
+                receipt == null ? null : receipt.confirmedAt(),
+                settings.read(),
+                skip,
+                receipt == null ? null : receipt.amountVnd(),
+                failedChannel);
     }
 
     private boolean alertNeeded(
@@ -143,11 +159,7 @@ public final class NotificationSourceLoader {
             return receipt != null && (receipt.needsReview() || !receipt.verified());
         if (event.kind().equals("cancel_requested"))
             return order != null && order.order().cancelRequestedAt() != null;
-        String type = event.kind().equals("notification_exhausted")
-                ? "notification_exhausted"
-                : event.facts().path("alertType").asString("");
-        if (type.equals("notification_exhausted"))
-            return queue.exhausted(uuid(event.facts().path("failedOutboxId").asString("")));
+        String type = event.ownerAlertType();
         if (type.equals("link_expired"))
             return order != null
                     && order.order().linkVersion()
@@ -207,7 +219,18 @@ public final class NotificationSourceLoader {
             NotificationOrderReader.Data order,
             Instant receiptConfirmedAt,
             Map<String, JsonNode> settings,
-            boolean skip) {
+            boolean skip,
+            Long receiptAmountVnd,
+            String failedChannel) {
+        public Source(
+                JdbcOutboxQueue.Event event,
+                NotificationOrderReader.Data order,
+                Instant receiptConfirmedAt,
+                Map<String, JsonNode> settings,
+                boolean skip) {
+            this(event, order, receiptConfirmedAt, settings, skip, null, null);
+        }
+
         @Override
         public String toString() {
             return "NotificationSource[redacted]";

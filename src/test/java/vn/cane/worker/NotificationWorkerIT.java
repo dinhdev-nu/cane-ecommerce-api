@@ -177,6 +177,10 @@ class NotificationWorkerIT {
         assertThat(service.claim()).isEmpty();
         assertThat(status(id)).isEqualTo("exhausted");
         var alert = service.claim().getFirst();
+        assertThat(alert.channel()).isEqualTo("telegram");
+        var source = loader().load(alert);
+        assertThat(source.order().items()).isEmpty();
+        assertThat(source.failedChannel()).isEqualTo("email");
         owner.update("UPDATE cane.notification_outbox SET attempts=8 WHERE id=?", alert.id());
         var last = new OutboxLease(
                 alert.id(),
@@ -289,6 +293,21 @@ class NotificationWorkerIT {
                 new JdbcReceiptNotificationReader(named),
                 settings,
                 clock);
+    }
+
+    @Test
+    void telegramNewOrderLoadsThePlacedItemsWithoutCustomerDetailsInTheMessage() {
+        var id = enqueue(order());
+        owner.update(
+                "UPDATE cane.notification_outbox SET kind='owner_new_order',channel='telegram',recipient='12345678' WHERE id=?",
+                id);
+        var lease = service.claim().getFirst();
+        var source = loader().load(lease);
+        assertThat(source.order().items()).hasSize(1);
+        var renderer = new NotificationRenderer(null, clock, "https://shop.example.invalid", "vi");
+        assertThat(renderer.render(lease, source).text())
+                .contains("Đơn mới", "MOCK &lt;item&gt;", "Thu tại quầy", "10.000đ")
+                .doesNotContain("MOCK TEST", "0338825982", "customer@example.invalid", "#t=");
     }
 
     @Test

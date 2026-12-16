@@ -1,0 +1,49 @@
+<b>{{title}}</b>
+{{#number}}<code>{{number}}</code>  ·  {{/number}}<i>{{time}}</i>
+
+{{#fulfillment}}
+<b>{{fulfillment}}</b>{{#area}}  ·  {{area}}{{/area}}
+{{/fulfillment}}
+{{#newOrder}}
+{{status}}{{#payment}}  ·  {{payment}}{{/payment}}
+
+{{#items}}
+<b>{{qty}} × {{name}}</b>
+   {{unit}}  ·  {{lineTotal}}
+{{/items}}
+{{#more}}… và {{more}} mặt hàng khác
+{{/more}}
+
+{{#shipping}}
+Tạm tính  {{subtotal}}
+Phí giao hàng  {{shipping}}
+{{/shipping}}
+{{/newOrder}}
+{{#placedAt}}
+Đặt lúc  {{placedAt}}
+{{/placedAt}}
+{{#dueAt}}
+Mốc kiểm tra  {{dueAt}}
+{{/dueAt}}
+{{#since}}
+{{sinceLabel}}  {{since}}
+{{/since}}
+{{#expiredAt}}
+Hết hạn lúc  {{expiredAt}}
+{{/expiredAt}}
+{{#amount}}
+{{amountLabel}}  <b>{{amount}}</b>
+{{/amount}}
+{{#channel}}
+Kênh gửi  <b>{{channel}}</b>
+{{/channel}}
+{{#reference}}
+{{referenceLabel}}  <code>{{reference}}</code>…
+{{/reference}}
+{{#receiptTime}}
+Ghi nhận khoản thu lúc {{receiptTime}}
+{{/receiptTime}}
+{{#action}}
+
+{{action}}
+{{/action}}

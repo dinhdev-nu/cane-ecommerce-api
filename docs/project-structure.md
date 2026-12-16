@@ -60,6 +60,7 @@ src/main/resources/
 ├── application-staging.yml
 ├── application-production.yml
 ├── mail/                                  # Mẫu email tiếng Việt và PNG nhúng trong thư
+├── telegram/                              # Mẫu tin vận hành tiếng Việt cho chủ cửa hàng
 ├── META-INF/spring.factories              # Đăng ký RuntimeModeInitializer
 └── db/migration/core/                     # SQL versioned và hướng dẫn migration
 ```
@@ -149,6 +150,7 @@ src/main/java/vn/cane/
     ├── NotificationRenderer.java
     ├── EmailTemplates.java                # Bố cục chung, chi tiết đơn và thư nhắc chủ cửa hàng
     ├── CustomerEmail.java                 # Tiêu đề và nội dung gửi khách theo sự kiện
+    ├── TelegramTemplate.java              # Nội dung và hướng dẫn xử lý trên Telegram
     └── ConfiguredNotificationProvider.java
 ```
 

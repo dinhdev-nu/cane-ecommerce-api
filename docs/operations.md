@@ -48,11 +48,24 @@ Tác vụ xóa thông tin giao nhận dùng [`recipient-retention.py`](../script
 
 ## Cấu hình và xử lý thông báo
 
+### Email tiếng Việt
+
 Với `EMAIL_LANGUAGE=vi`, worker dựng HTML cho 9 loại email khách hàng từ [các mẫu trong JAR](../src/main/resources/mail). Thư ghi nhận thanh toán (`payment_received`), đang giao (`shipped`) và liên kết xem đơn (`link_resent`) bỏ truy vấn mặt hàng, kể cả khi tạo dòng xem trước. Thư đang giao hiển thị số tiền cần trả nếu khách chưa thanh toán. Sáu loại còn lại giữ chi tiết đơn theo dữ liệu lúc đặt. Trạng thái và khoản thu hoặc hoàn lấy theo sự kiện. Mẫu không chứa thông tin người nhận hay ghi chú nội bộ. Link xem đơn dùng `PUBLIC_ORIGIN` và phiên bản còn hiệu lực tại lúc gửi.
 
-Với email chủ cửa hàng, [mẫu nhắc chuyển khoản](../src/main/resources/mail/owner.html) dùng chung cho lần đầu (`owner_payment_due`) và lần nhắc lại (`owner_alert` có `alertType=payment_due`). Cả hai dùng ảnh `cho-chuyen-khoan.png`, ghi số tiền cần đối chiếu và mã đơn. Nút mở `/admin/orders` trên `PUBLIC_ORIGIN`. Thư chỉ hiển thị bốn số cuối của điện thoại và không chứa liên kết riêng của khách. Worker kiểm tra lại điều kiện trước khi gửi. Các email chủ cửa hàng khác, Telegram và chế độ `en` giữ định dạng cũ.
+Với email chủ cửa hàng, [mẫu nhắc chuyển khoản](../src/main/resources/mail/owner.html) dùng chung cho lần đầu (`owner_payment_due`) và lần nhắc lại (`owner_alert` có `alertType=payment_due`). Cả hai dùng ảnh `cho-chuyen-khoan.png`, ghi số tiền cần đối chiếu và mã đơn. Nút mở `/admin/orders` trên `PUBLIC_ORIGIN`. Thư chỉ hiển thị bốn số cuối của điện thoại và không chứa liên kết riêng của khách. Worker kiểm tra lại điều kiện trước khi gửi. Các email chủ cửa hàng khác và chế độ `en` giữ định dạng cũ.
 
 Khi kiểm trên Mailpit, đối chiếu phần văn bản và HTML. Worker nhúng PNG từ `mail/images/` bằng Content-ID, mỗi ảnh một lần trong thư dù được dùng lại. Ảnh sản phẩm chọn theo SKU. SKU chưa có ảnh vẫn hiển thị tên và giá. Kiểm cả trường hợp liên kết hết hạn và khi thiết bị chặn ảnh.
+
+### Telegram cho chủ cửa hàng
+
+Với `EMAIL_LANGUAGE=vi`, worker dùng [một mẫu tin](../src/main/resources/telegram/owner.html) cho đơn mới, nhắc chuyển khoản và cảnh báo. Tin ghi thời điểm sự kiện theo giờ Việt Nam. Mã đơn có thể sao chép. Nút **Mở danh sách đơn hàng** dẫn tới `PUBLIC_ORIGIN/admin/orders`, yêu cầu đăng nhập quản trị. Thông báo không kèm ảnh, thông tin cá nhân, chứng từ, ghi chú hoặc liên kết xem đơn của khách.
+
+- Chỉ tin đơn mới tải các mặt hàng. Tin hiển thị tối đa 6 dòng kèm thành tiền và số mặt hàng còn lại. Số tiền lấy từ toàn bộ đơn lúc đặt. Đơn giao tận nơi có tạm tính và phí giao hàng. Vị trí chỉ gồm phường, xã hoặc tên điểm nhận.
+- Tin nhắc chuyển khoản có thời điểm đặt, mốc kiểm tra và số tiền. Tin nhắc xử lý đơn dùng mốc bắt đầu chờ lưu trong sự kiện nếu có. Tin chờ hoàn ghi **Tổng đơn** để chủ shop đối chiếu khoản chính trước khi hoàn.
+- Tin đối soát dùng số tiền trong sự kiện khoản thu. Tin nhắc đối soát định kỳ lấy số tiền từ bản ghi khoản thu. Nếu chưa xác minh liên kết, tin bỏ mã đơn. Tin báo lỗi nêu kênh gửi thất bại. Tám ký tự đầu của mã khoản thu hoặc mã thông báo giúp tìm bản ghi trong **Đối soát** hoặc **Lỗi gửi**.
+- Kiểm tra bằng `TELEGRAM_MODE=mock` với dữ liệu giả lập. Trong tệp `*.telegram.json` ở thư mục capture, đối chiếu `text`, `parse_mode=HTML` và nút trong `reply_markup.inline_keyboard` với [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage). Mock không gọi mạng. Cơ chế kiểm tra lại điều kiện nhắc, người nhận và số lần thử giữ nguyên.
+
+### Cấu hình dùng chung
 
 | Nhóm      | Cấu hình                                                                                                                   |
 | --------- | -------------------------------------------------------------------------------------------------------------------------- |

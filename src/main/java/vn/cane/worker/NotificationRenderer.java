@@ -1,6 +1,12 @@
 package vn.cane.worker;
 
+import java.net.URI;
+import java.text.NumberFormat;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
@@ -14,6 +20,9 @@ import vn.cane.orders.domain.OrderLinkState;
 @Component
 @Profile("worker & !api")
 public final class NotificationRenderer {
+    static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final DateTimeFormatter TIME =
+            DateTimeFormatter.ofPattern("HH:mm · dd/MM/uuuu", Locale.ROOT).withZone(VIETNAM);
     private final OrderLinkTokens tokens;
     private final Clock clock;
     private final String origin;
@@ -37,6 +46,9 @@ public final class NotificationRenderer {
     public Rendered render(OutboxLease lease, NotificationSourceLoader.Source source) {
         boolean owner = lease.kind().startsWith("owner_");
         var event = source.event();
+        if (vietnamese && owner && lease.channel().equals("telegram")) {
+            return TelegramTemplate.render(lease, source, origin);
+        }
         if (vietnamese && lease.channel().equals("email") && EmailTemplates.isOwnerReminder(lease, event)) {
             return emails.owner(lease, source);
         }
@@ -239,6 +251,25 @@ public final class NotificationRenderer {
         };
     }
 
+    static void validateOrigin(String origin) {
+        var url = URI.create(origin);
+        if (url.getHost() == null
+                || url.getRawUserInfo() != null
+                || !url.getRawPath().isEmpty()
+                || url.getRawQuery() != null
+                || url.getRawFragment() != null
+                || !("https".equalsIgnoreCase(url.getScheme()) || "http".equalsIgnoreCase(url.getScheme())))
+            throw new IllegalStateException("Invalid notification public origin");
+    }
+
+    static String timestamp(Instant at) {
+        return TIME.format(at);
+    }
+
+    static String money(long amount) {
+        return NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount) + "đ";
+    }
+
     static String escape(String value) {
         return value.replace("&", "&amp;")
                 .replace("<", "&lt;")
@@ -251,7 +282,17 @@ public final class NotificationRenderer {
         return node == null ? null : CheckoutSettings.text(node, key);
     }
 
-    public record Rendered(String subject, String text, String html, UUID expiredOrderId, long expiredVersion) {
+    public record Rendered(
+            String subject,
+            String text,
+            String html,
+            UUID expiredOrderId,
+            long expiredVersion,
+            String telegramButtonUrl) {
+        public Rendered(String subject, String text, String html, UUID expiredOrderId, long expiredVersion) {
+            this(subject, text, html, expiredOrderId, expiredVersion, null);
+        }
+
         @Override
         public String toString() {
             return "RenderedNotification[redacted]";

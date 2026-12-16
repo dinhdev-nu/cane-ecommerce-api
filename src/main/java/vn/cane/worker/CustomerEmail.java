@@ -1,8 +1,8 @@
 package vn.cane.worker;
 
-import static vn.cane.worker.EmailTemplates.money;
-import static vn.cane.worker.EmailTemplates.timestamp;
 import static vn.cane.worker.EmailTemplates.value;
+import static vn.cane.worker.NotificationRenderer.money;
+import static vn.cane.worker.NotificationRenderer.timestamp;
 
 import java.time.Instant;
 import java.util.Map;

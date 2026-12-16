@@ -104,12 +104,15 @@ public class JdbcOutboxQueue {
                 .orElse(null);
     }
 
-    public boolean exhausted(UUID id) {
-        return !jdbc.query(
-                        "SELECT id FROM cane.notification_outbox WHERE id=:id AND status='exhausted'",
+    public String exhaustedChannel(UUID id) {
+        return jdbc
+                .query(
+                        "SELECT channel FROM cane.notification_outbox WHERE id=:id AND status='exhausted'",
                         Map.of("id", id),
-                        (r, n) -> r.getObject(1, UUID.class))
-                .isEmpty();
+                        (r, n) -> r.getString("channel"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private static OutboxLease lease(ResultSet r) throws SQLException {
@@ -131,6 +134,10 @@ public class JdbcOutboxQueue {
     }
 
     public record Event(UUID orderId, UUID paymentId, String kind, String toStatus, JsonNode facts, Instant at) {
+        String ownerAlertType() {
+            return kind.equals("owner_alert") ? facts.path("alertType").asString("") : kind;
+        }
+
         @Override
         public String toString() {
             return "NotificationEvent[redacted]";

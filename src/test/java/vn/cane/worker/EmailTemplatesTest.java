@@ -181,12 +181,13 @@ class EmailTemplatesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"11-den-han, owner_payment_due", "12-nhac-lai, owner_alert"})
-    void telegramStillUsesTheExistingPlainTextAlert(String scenario, String kind) {
-        var text = renderOwner(scenario, "telegram").text();
-        assertThat(text)
-                .contains("CANETEST01", "Attention: " + kind, "Alert: payment_due")
-                .doesNotContain("cid:", "<html", "HIDDEN", "/orders/view", "#t=");
+    @CsvSource({"11-den-han, Kiểm tra chuyển khoản", "12-nhac-lai, Nhắc lại chuyển khoản"})
+    void telegramRemindersOmitThePersonalDetailsUsedByOwnerEmail(String scenario, String heading) {
+        var message = renderOwner(scenario, "telegram");
+        assertThat(message.telegramButtonUrl()).isEqualTo(ORIGIN + "/admin/orders");
+        assertThat(message.text())
+                .contains("CANETEST01", heading, "95.000đ", "Chờ tiền")
+                .doesNotContain("Thu Hà", "5982", "Phú Xuân", "cid:", "<html", "HIDDEN", "/orders/view", "#t=");
     }
 
     private NotificationRenderer.Rendered renderOwner(String scenario, String channel) {

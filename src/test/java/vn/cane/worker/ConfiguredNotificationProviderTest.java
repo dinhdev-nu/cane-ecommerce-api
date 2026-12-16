@@ -11,9 +11,12 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -155,9 +158,61 @@ class ConfiguredNotificationProviderTest {
                 var mock = JSON.readTree(Files.readString(directory.resolve(telegram.id() + "-1.telegram.json")));
                 assertThat(mock.path("mock").asBoolean()).isTrue();
                 assertThat(mock.path("text").asString()).isEqualTo(message.text());
+                assertThat(mock.has("parse_mode")).isFalse();
+                assertThat(mock.has("reply_markup")).isFalse();
             } finally {
                 provider.close();
             }
+        }
+    }
+
+    @Test
+    void telegramMockCapturesTheFormattedMessageAndAdminButton() throws Exception {
+        var provider = new ConfiguredNotificationProvider(
+                "test",
+                "capture",
+                "127.0.0.1",
+                1025,
+                "",
+                "",
+                "dev@cane.invalid",
+                "CANE",
+                "",
+                "",
+                "mock",
+                "",
+                directory.toString(),
+                JSON);
+        var lease = new OutboxLease(
+                UUID.randomUUID(),
+                "owner_alert",
+                null,
+                null,
+                UUID.randomUUID(),
+                "telegram",
+                "12345678",
+                1,
+                Instant.now());
+        var event = new JdbcOutboxQueue.Event(
+                null,
+                null,
+                "notification_exhausted",
+                null,
+                JSON.createObjectNode().put("failedOutboxId", UUID.randomUUID().toString()),
+                lease.lockedAt());
+        var source = new NotificationSourceLoader.Source(event, null, null, Map.of(), false);
+        var renderer = new NotificationRenderer(null, Clock.systemUTC(), "https://shop.example.invalid/", "vi");
+        try {
+            provider.send(lease, renderer.render(lease, source));
+            var json = JSON.readTree(Files.readString(directory.resolve(lease.id() + "-1.telegram.json")));
+            assertThat(json.path("chat_id").asString()).isEqualTo("12345678");
+            assertThat(json.path("parse_mode").asString()).isEqualTo("HTML");
+            assertThat(json.path("text").asString()).contains("<b>", "Lỗi gửi").doesNotContain("{{", "#t=");
+            assertThat(json.at("/link_preview_options/is_disabled").asBoolean()).isTrue();
+            assertThat(json.at("/reply_markup/inline_keyboard/0/0/url").asString())
+                    .isEqualTo("https://shop.example.invalid/admin/orders");
+        } finally {
+            provider.close();
         }
     }
 

@@ -313,7 +313,10 @@ class ReminderWorkerIT extends AdminHttpFixture {
                 .filter(l -> receipt.equals(l.paymentId()))
                 .findFirst()
                 .orElseThrow();
-        assertThat(sources.load(review).skip()).isFalse();
+        var reviewSource = sources.load(review);
+        assertThat(reviewSource.skip()).isFalse();
+        assertThat(reviewSource.receiptAmountVnd()).isEqualTo(10000L);
+        assertThat(reviewSource.event().facts().path("alertSince").asString("")).isNotBlank();
         sql.update("UPDATE cane.payments SET needs_review=false WHERE id=?", receipt);
         assertThat(sources.load(review).skip()).isTrue();
         // Exhausting an alert about a receipt creates the immediate alternate-channel alert.
@@ -345,13 +348,12 @@ class ReminderWorkerIT extends AdminHttpFixture {
                         && !l.eventId().equals(review.eventId()))
                 .toList();
         assertThat(repeated).isNotEmpty();
-        for (var lease : repeated)
-            assertThat(sources.load(lease)
-                            .event()
-                            .facts()
-                            .path("failedOutboxId")
-                            .asString())
+        for (var lease : repeated) {
+            var source = sources.load(lease);
+            assertThat(source.failedChannel()).isEqualTo(review.channel());
+            assertThat(source.event().facts().path("failedOutboxId").asString())
                     .isEqualTo(review.id().toString());
+        }
         for (var lease : repeated) {
             sql.update("UPDATE cane.notification_outbox SET attempts=8 WHERE id=?", lease.id());
             dispatch.failed(

@@ -1,18 +1,15 @@
 package vn.cane.worker;
 
+import static vn.cane.worker.NotificationRenderer.money;
+import static vn.cane.worker.NotificationRenderer.timestamp;
+
 import com.samskivert.mustache.Mustache;
 import com.samskivert.mustache.Template;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.text.NumberFormat;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.core.io.ClassPathResource;
@@ -23,9 +20,6 @@ import vn.cane.orders.application.NotificationOrderReader;
 
 /** The templates receive only display values, never an event, a receipt or a persistence row. */
 final class EmailTemplates {
-    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter TIME =
-            DateTimeFormatter.ofPattern("HH:mm · dd/MM/uuuu", Locale.ROOT).withZone(VIETNAM);
     private final String origin;
     private final Template template;
     private final Template ownerText;
@@ -50,14 +44,7 @@ final class EmailTemplates {
     }
 
     private Map<String, Object> model(OutboxLease lease, NotificationSourceLoader.Source source) {
-        var url = URI.create(origin);
-        if (url.getHost() == null
-                || url.getRawUserInfo() != null
-                || !url.getRawPath().isEmpty()
-                || url.getRawQuery() != null
-                || url.getRawFragment() != null
-                || !("https".equalsIgnoreCase(url.getScheme()) || "http".equalsIgnoreCase(url.getScheme())))
-            throw new IllegalStateException("Invalid email public origin");
+        NotificationRenderer.validateOrigin(origin);
         var model = new HashMap<String, Object>();
         model.put("eventAt", timestamp(source.event().at()));
         if (source.order() == null) throw new IllegalStateException("Missing order for email");
@@ -107,7 +94,8 @@ final class EmailTemplates {
         model.put("origin", origin);
         model.put("buttonUrl", viewUrl == null ? "" : viewUrl);
         model.put("buttonLabel", "Xem đơn hàng");
-        model.put("year", source.event().at().atZone(VIETNAM).getYear());
+        model.put(
+                "year", source.event().at().atZone(NotificationRenderer.VIETNAM).getYear());
         support(model, source);
         String title = CustomerEmail.populate(model, lease.kind(), source, viewUrl == null);
         String subject = title + " · " + source.order().order().number();
@@ -201,14 +189,6 @@ final class EmailTemplates {
     static String value(JsonNode node, String key) {
         String text = node == null ? null : CheckoutSettings.text(node, key);
         return text == null ? "" : text;
-    }
-
-    static String timestamp(Instant at) {
-        return TIME.format(at);
-    }
-
-    static String money(long amount) {
-        return NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount) + "đ";
     }
 
     record Email(String subject, String html) {

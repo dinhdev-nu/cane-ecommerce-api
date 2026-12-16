@@ -201,11 +201,20 @@ public final class ConfiguredNotificationProvider implements NotificationProvide
 
     private void telegram(OutboxLease lease, NotificationRenderer.Rendered content) throws Exception {
         String text = content.text();
-        if (text.codePointCount(0, text.length()) > 4000) text = text.substring(0, text.offsetByCodePoints(0, 4000));
-        var body = json.createObjectNode()
-                .put("chat_id", lease.recipient())
-                .put("text", text)
-                .put("disable_web_page_preview", true);
+        var body = json.createObjectNode().put("chat_id", lease.recipient());
+        if (content.telegramButtonUrl() != null) {
+            // Never truncate formatted text in the middle of an entity or tag.
+            body.put("parse_mode", "HTML");
+            body.putObject("reply_markup")
+                    .putArray("inline_keyboard")
+                    .addArray()
+                    .addObject()
+                    .put("text", "Mở danh sách đơn hàng")
+                    .put("url", content.telegramButtonUrl());
+        } else if (text.codePointCount(0, text.length()) > 4000) {
+            text = text.substring(0, text.offsetByCodePoints(0, 4000));
+        }
+        body.put("text", text).putObject("link_preview_options").put("is_disabled", true);
         if (telegramMode.equals("mock")) {
             Files.createDirectories(capture);
             body.put("mock", true).put("outboxId", lease.id().toString()).put("attempt", lease.attempts());
