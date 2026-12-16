@@ -10,7 +10,7 @@ import vn.cane.admin.application.CheckoutSettings;
 import vn.cane.orders.application.OrderLinkTokens;
 import vn.cane.orders.domain.OrderLinkState;
 
-/** Templates consume allowlisted immutable event facts. All dynamic HTML is escaped here. */
+/** The text alternative and HTML share one decision about the current signed guest link. */
 @Component
 @Profile("worker & !api")
 public final class NotificationRenderer {
@@ -18,6 +18,7 @@ public final class NotificationRenderer {
     private final Clock clock;
     private final String origin;
     private final boolean vietnamese;
+    private final EmailTemplates emails;
 
     public NotificationRenderer(
             OrderLinkTokens tokens,
@@ -30,11 +31,15 @@ public final class NotificationRenderer {
         this.tokens = tokens;
         this.clock = clock;
         this.origin = origin.replaceAll("/$", "");
+        this.emails = vietnamese ? new EmailTemplates(this.origin) : null;
     }
 
     public Rendered render(OutboxLease lease, NotificationSourceLoader.Source source) {
         boolean owner = lease.kind().startsWith("owner_");
         var event = source.event();
+        if (vietnamese && lease.channel().equals("email") && EmailTemplates.isOwnerReminder(lease, event)) {
+            return emails.owner(lease, source);
+        }
         var facts = event.facts();
         boolean reviewedReceipt = lease.kind().equals("payment_received")
                 && "close_review".equals(facts.path("action").asString(""));
@@ -62,7 +67,8 @@ public final class NotificationRenderer {
                     .append('\n');
         if (lease.kind().equals("order_placed") || lease.kind().equals("owner_new_order")) {
             var row = source.order().order();
-            for (var item : source.order().items())
+            for (var line : source.order().items()) {
+                var item = line.item();
                 text.append(item.quantity())
                         .append(" × ")
                         .append(item.name())
@@ -71,6 +77,7 @@ public final class NotificationRenderer {
                         .append(") — ")
                         .append(item.lineTotalVnd())
                         .append(" VND\n");
+            }
             text.append(copy("Total: ", "Tổng tiền: "))
                     .append(row.total())
                     .append(copy(" VND\nReceiving: ", " VND\nCách nhận: "))
@@ -150,6 +157,10 @@ public final class NotificationRenderer {
             text.append(copy("Support: ", "Hỗ trợ bạn: ")).append(phone).append('\n');
         if (zalo != null) text.append("Zalo: ").append(zalo).append('\n');
         String body = text.toString();
+        if (vietnamese && !owner && lease.channel().equals("email")) {
+            var email = emails.render(lease, source, viewUrl);
+            return new Rendered(email.subject(), body, email.html(), expiredId, expiredVersion);
+        }
         String html = escape(body);
         if (viewUrl != null) {
             String safeUrl = escape(viewUrl);
@@ -202,7 +213,10 @@ public final class NotificationRenderer {
     }
 
     private String state(String value) {
-        if (!vietnamese) return value;
+        return vietnamese ? vietnameseState(value) : value;
+    }
+
+    static String vietnameseState(String value) {
         return switch (value) {
             case "unpaid" -> "Chưa thanh toán";
             case "paid" -> "Đã thanh toán";

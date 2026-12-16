@@ -13,12 +13,16 @@ public final class NotificationOrderReader {
         this.orders = orders;
     }
 
-    public Data read(UUID id) {
+    public Data read(UUID id, boolean includeItems) {
         var row = orders.find(id).orElseThrow(() -> new IllegalStateException("Notification order missing"));
-        return new Data(row, orders.items(id));
+        return new Data(row, includeItems ? orders.items(id) : List.of());
     }
 
-    public record Data(GuestOrderRepository.Snapshot order, List<GuestOrderView.Item> items) {
+    public record Data(GuestOrderRepository.Snapshot order, List<GuestOrderRepository.ItemSnapshot> items) {
+        public String phoneMasked() {
+            return OrderLinkActions.maskPhone(order.phone());
+        }
+
         @Override
         public String toString() {
             return "NotificationOrder[redacted]";

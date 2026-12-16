@@ -264,6 +264,7 @@ class NotificationWorkerIT {
         var lease = service.claim().getFirst();
         var source = loader().load(lease);
         assertThat(source.order().order().id()).isEqualTo(original);
+        assertThat(source.order().items()).isEmpty();
         assertThat(source.receiptConfirmedAt()).isEqualTo(confirmedAt);
         owner.update("UPDATE cane.notification_outbox SET attempts=8 WHERE id=?", out);
         var last = new OutboxLease(

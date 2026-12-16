@@ -119,9 +119,14 @@ class ReminderWorkerIT extends AdminHttpFixture {
                 .filter(l -> l.kind().equals("owner_payment_due") && l.orderId().equals(order.id()))
                 .findFirst()
                 .orElseThrow();
-        assertThat(sources.load(notification).skip()).isFalse();
-        assertThat(renderer.render(notification, sources.load(notification)).text())
-                .contains(order.number());
+        var source = sources.load(notification);
+        assertThat(source.skip()).isFalse();
+        assertThat(source.order().items().getFirst().sku()).isEqualTo(order.sku());
+        var mail = renderer.render(notification, source);
+        assertThat(mail.text()).contains(order.number());
+        assertThat(mail.html())
+                .contains("Kiểm tra chuyển khoản", "cid:cho-chuyen-khoan.png@cane", order.number(), "/admin/orders")
+                .doesNotContain("/orders/view", "#t=");
         // Resolved after claim: dispatch rechecks current state and skips, without contacting a provider.
         ok(post(route(order, "cancel"), command("awaiting_payment").put("reason", "MOCK resolved"), key(), owner));
         assertThat(sources.load(notification).skip()).isTrue();

@@ -38,12 +38,27 @@ class NotificationRendererTest {
     void supportsEveryDispatchKindWithoutExposingNotesOrInternalBankEvidence(String kind) {
         var lease = lease(kind);
         var rendered = renderer.render(lease, source(lease, false));
-        assertThat(rendered.text())
-                .contains("Cane Shop", "Hỗ trợ bạn: 0338825982")
-                .doesNotContain("SECRET NOTE", "goodsResolved", "bankReceipt");
+        assertThat(rendered.text()).doesNotContain("SECRET NOTE", "goodsResolved", "bankReceipt");
         assertThat(rendered.html()).doesNotContain("<script>");
-        if (kind.startsWith("owner_")) assertThat(rendered.text()).doesNotContain("#t=");
-        else {
+        if (kind.equals("owner_payment_due")) {
+            assertThat(rendered.text())
+                    .contains("Số tiền cần đối chiếu", "10.000đ")
+                    .doesNotContain("#t=");
+            assertThat(rendered.html())
+                    .contains("cid:cho-chuyen-khoan.png@cane", "/admin/orders")
+                    .doesNotContain("#t=", "SECRET NOTE");
+        } else if (kind.startsWith("owner_")) {
+            assertThat(rendered.text()).doesNotContain("#t=");
+            assertThat(rendered.html()).contains("<pre ").doesNotContain("cid:");
+        } else {
+            assertThat(rendered.text()).contains("Cane Shop", "Hỗ trợ bạn: 0338825982");
+            assertThat(rendered.html())
+                    .contains("cid:cane.png@cane", "CANEABC123")
+                    .doesNotContain("<pre ", "../assets/", "guest@example.invalid", "{{", "SECRET NOTE");
+            if (Set.of("payment_received", "shipped", "link_resent").contains(kind)) {
+                assertThat(rendered.html()).doesNotContain("cid:nuoc-mia.png@cane", "MOCK &lt;script&gt;");
+                assertThat(rendered.text()).doesNotContain("MOCK <script>");
+            } else assertThat(rendered.html()).contains("cid:nuoc-mia.png@cane", "MOCK &lt;script&gt;", "10.000đ");
             assertThat(rendered.text()).contains("/orders/view#t=");
             assertThat(rendered.html()).contains("<a href=\"https://cane.example.test/orders/view#t=");
         }
@@ -84,7 +99,7 @@ class NotificationRendererTest {
         var lease = lease("link_resent");
         var message = renderer.render(lease, source(lease, true));
         assertThat(message.text()).doesNotContain("#t=").contains("đã hết hạn", "Hỗ trợ bạn");
-        assertThat(message.html()).doesNotContain("<a ");
+        assertThat(message.html()).doesNotContain("#t=", "/orders/view").contains("Liên kết đã hết hạn", "Nhắn Zalo");
         assertThat(message.expiredOrderId()).isEqualTo(lease.orderId());
         assertThat(message.expiredVersion()).isEqualTo(7);
     }
@@ -142,7 +157,9 @@ class NotificationRendererTest {
                 new JdbcOutboxQueue.Event(
                         lease.orderId(), lease.paymentId(), "payment_resolved", null, facts, NOW.minusSeconds(50)),
                 new NotificationOrderReader.Data(
-                        row, List.of(new GuestOrderView.Item("MOCK <script>", "1 box", 1, 10000, 10000))),
+                        row,
+                        List.of(new GuestOrderRepository.ItemSnapshot(
+                                "cane-juice-cup", new GuestOrderView.Item("MOCK <script>", "1 box", 1, 10000, 10000)))),
                 NOW.minusSeconds(90),
                 Map.of(
                         "support",

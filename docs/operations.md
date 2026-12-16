@@ -48,6 +48,12 @@ Tác vụ xóa thông tin giao nhận dùng [`recipient-retention.py`](../script
 
 ## Cấu hình và xử lý thông báo
 
+Với `EMAIL_LANGUAGE=vi`, worker dựng HTML cho 9 loại email khách hàng từ [các mẫu trong JAR](../src/main/resources/mail). Thư ghi nhận thanh toán (`payment_received`), đang giao (`shipped`) và liên kết xem đơn (`link_resent`) bỏ truy vấn mặt hàng, kể cả khi tạo dòng xem trước. Thư đang giao hiển thị số tiền cần trả nếu khách chưa thanh toán. Sáu loại còn lại giữ chi tiết đơn theo dữ liệu lúc đặt. Trạng thái và khoản thu hoặc hoàn lấy theo sự kiện. Mẫu không chứa thông tin người nhận hay ghi chú nội bộ. Link xem đơn dùng `PUBLIC_ORIGIN` và phiên bản còn hiệu lực tại lúc gửi.
+
+Với email chủ cửa hàng, [mẫu nhắc chuyển khoản](../src/main/resources/mail/owner.html) dùng chung cho lần đầu (`owner_payment_due`) và lần nhắc lại (`owner_alert` có `alertType=payment_due`). Cả hai dùng ảnh `cho-chuyen-khoan.png`, ghi số tiền cần đối chiếu và mã đơn. Nút mở `/admin/orders` trên `PUBLIC_ORIGIN`. Thư chỉ hiển thị bốn số cuối của điện thoại và không chứa liên kết riêng của khách. Worker kiểm tra lại điều kiện trước khi gửi. Các email chủ cửa hàng khác, Telegram và chế độ `en` giữ định dạng cũ.
+
+Khi kiểm trên Mailpit, đối chiếu phần văn bản và HTML. Worker nhúng PNG từ `mail/images/` bằng Content-ID, mỗi ảnh một lần trong thư dù được dùng lại. Ảnh sản phẩm chọn theo SKU. SKU chưa có ảnh vẫn hiển thị tên và giá. Kiểm cả trường hợp liên kết hết hạn và khi thiết bị chặn ảnh.
+
 | Nhóm      | Cấu hình                                                                                                                   |
 | --------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Bật gửi   | `NOTIFICATIONS_ENABLED`, mặc định tắt.                                                                                     |

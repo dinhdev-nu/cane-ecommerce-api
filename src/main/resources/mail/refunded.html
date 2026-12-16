@@ -1,0 +1,61 @@
+<tr>
+  <td class="paper in shrink" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:23px 5% 22px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle" style="padding:0;">
+          <h1 class="ink heading" style="margin:0;font:700 29px/35px Arial,Helvetica,sans-serif;color:#163B27;letter-spacing:-.65px;">Đã ghi nhận hoàn tiền</h1>
+          <p class="muted sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#435D4A;margin-top:8px;">{{receiptLabel}}</p>
+        </td>
+        <td align="right" valign="middle" style="width:24%;padding:0 0 0 7px;" width="24%"><img src="cid:hoan-tien.png@cane" alt="" role="presentation" width="112" style="display:block;border:0;width:100%;max-width:112px;height:auto;"></td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="in" style="padding:0 5%;">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse">
+      <tr><td class="divider" style="border-top:1px solid #C9CEB5;font-size:0;line-height:0;padding:0;mso-line-height-rule:exactly;">&nbsp;</td></tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="center" style="background-color:#FFF7E7;padding:12px 5% 0;">
+    <p class="muted" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#435D4A;">Số tiền đã hoàn</p>
+    <p class="green big" style="margin:0;font:700 36px/43px Arial,Helvetica,sans-serif;color:#1B5B35;margin-top:4px;letter-spacing:-.65px;">{{amount}}</p>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr><td align="left" valign="middle" style="font-size:1px;height:15px;line-height:15px;" height="15">&nbsp;</td></tr>
+    </table>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr><td align="left" valign="middle" class="rule" style="font-size:1px;line-height:1px;border-top:1px dashed #BEC9AD;">&nbsp;</td></tr>
+    </table>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle" class="rule" style="padding:10px 0;padding-right:9px;">
+          <p class="muted sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#435D4A;">Phương thức ban đầu</p>
+        </td>
+        <td align="right" valign="middle" class="rule" style="padding:10px 0;">
+          <p class="ink sm" style="margin:0;font:700 17px/25px Arial,Helvetica,sans-serif;color:#163B27;">{{receiptMethod}}</p>
+        </td>
+      </tr>
+      <tr>
+        <td align="left" valign="middle" class="rule" style="padding:10px 0;border-top:1px solid #C9CEB5;padding-right:9px;">
+          <p class="muted sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#435D4A;">Thời điểm hoàn</p>
+        </td>
+        <td align="right" valign="middle" class="rule" style="padding:10px 0;border-top:1px solid #C9CEB5;">
+          <p class="ink sm" style="margin:0;font:700 17px/25px Arial,Helvetica,sans-serif;color:#163B27;">{{refundedAt}}</p>
+        </td>
+      </tr>
+    </table>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr><td align="left" valign="middle" class="rule" style="font-size:1px;line-height:1px;border-top:1px dashed #BEC9AD;">&nbsp;</td></tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:16px 5% 17px;">
+    <p class="ink sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#163B27;margin-top:0px;">{{#principal}}CANE đã ghi nhận hoàn đủ khoản thanh toán chính của đơn này.{{/principal}}{{^principal}}CANE chỉ hoàn khoản bổ sung {{amount}}. Giao dịch này không thay đổi khoản thanh toán chính.{{/principal}}</p>
+    <p class="muted sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#435D4A;margin-top:8px;">Vui lòng liên hệ CANE nếu bạn chưa nhận được tiền.</p>
+  </td>
+</tr>
+{{>button}}
+{{>order}}

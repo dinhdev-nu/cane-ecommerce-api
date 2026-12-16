@@ -59,6 +59,7 @@ src/main/resources/
 ├── application-local.yml
 ├── application-staging.yml
 ├── application-production.yml
+├── mail/                                  # Mẫu email tiếng Việt và PNG nhúng trong thư
 ├── META-INF/spring.factories              # Đăng ký RuntimeModeInitializer
 └── db/migration/core/                     # SQL versioned và hướng dẫn migration
 ```
@@ -146,6 +147,8 @@ src/main/java/vn/cane/
     ├── NotificationDispatcher.java
     ├── NotificationSourceLoader.java
     ├── NotificationRenderer.java
+    ├── EmailTemplates.java                # Bố cục chung, chi tiết đơn và thư nhắc chủ cửa hàng
+    ├── CustomerEmail.java                 # Tiêu đề và nội dung gửi khách theo sự kiện
     └── ConfiguredNotificationProvider.java
 ```
 

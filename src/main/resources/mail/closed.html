@@ -1,0 +1,91 @@
+{{#failedDelivery}}
+<tr>
+  <td class="paper in shrink" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:22px 5% 22px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle" style="padding:0;">
+          <h1 class="ink heading" style="margin:0;font:700 29px/35px Arial,Helvetica,sans-serif;color:#163B27;letter-spacing:-.65px;">Giao hàng không thành công</h1>
+          <p class="ink sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#163B27;margin-top:9px;">Rất tiếc vì đơn chưa đến được tay bạn. CANE đã đóng đơn này.</p>
+        </td>
+        <td align="right" valign="middle" style="width:24%;padding:0 0 0 7px;" width="24%"><img src="cid:giao-khong-thanh.png@cane" alt="" role="presentation" width="107" style="display:block;border:0;width:100%;max-width:107px;height:auto;"></td>
+      </tr>
+    </table>
+  </td>
+</tr>
+{{/failedDelivery}}
+{{^failedDelivery}}
+<tr>
+  <td class="paper in shrink" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:23px 5% 22px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle" style="padding:0;">
+          <h1 class="ink heading" style="margin:0;font:700 29px/35px Arial,Helvetica,sans-serif;color:#163B27;letter-spacing:-.65px;">Đơn hàng đã hủy</h1>
+          <p class="ink sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#163B27;margin-top:8px;">CANE đã hủy đơn trước khi bàn&nbsp;giao.</p>
+        </td>
+        <td align="right" valign="middle" width="24%" style="width:24%;padding:0 0 0 7px;"><img src="cid:don-da-huy.png@cane" alt="" role="presentation" width="107" style="display:block;border:0;width:100%;max-width:107px;height:auto;"></td>
+      </tr>
+    </table>
+  </td>
+</tr>
+{{/failedDelivery}}
+{{#pending}}
+<tr>
+  <td class="in" style="padding:0 5%;">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse">
+      <tr><td class="divider" style="border-top:1px solid #C9CEB5;font-size:0;line-height:0;padding:0;mso-line-height-rule:exactly;">&nbsp;</td></tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:15px 5% 20px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle" style="padding:0;">
+          <h2 class="amber cap" style="margin:0;font:700 21px/28px Arial,Helvetica,sans-serif;color:#835320;letter-spacing:-.3px;">Chờ hoàn tiền</h2>
+        </td>
+        <td align="right" valign="middle" style="padding:0 0 0 9px;">
+          <p class="amber price" style="margin:0;font:700 27px/34px Arial,Helvetica,sans-serif;color:#835320;letter-spacing:-.5px;white-space:nowrap;">{{amount}}</p>
+        </td>
+      </tr>
+    </table>
+    <p class="ink sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#163B27;margin-top:10px;">CANE sẽ gửi email xác nhận khi hoàn tiền. Bạn không cần chuyển thêm tiền cho đơn này.</p>
+  </td>
+</tr>
+{{/pending}}
+{{^pending}}
+<tr>
+  <td class="in" style="padding:0 5%;">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse">
+      <tr><td class="divider" style="border-top:1px solid #C9CEB5;font-size:0;line-height:0;padding:0;mso-line-height-rule:exactly;">&nbsp;</td></tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:15px 5% 20px;">
+    <h2 class="green cap" style="margin:0;font:700 21px/28px Arial,Helvetica,sans-serif;color:#1B5B35;letter-spacing:-.3px;">Bạn không cần thanh toán</h2>
+    <p class="ink sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#163B27;margin-top:7px;">{{#failedDelivery}}Nếu bạn đã nhận hàng hoặc đã trả tiền, vui lòng liên hệ CANE để kiểm tra.{{/failedDelivery}}{{^failedDelivery}}Nếu bạn đã chuyển khoản, hãy liên hệ CANE kèm mã đơn để kiểm&nbsp;tra&nbsp;giao&nbsp;dịch.{{/failedDelivery}}</p>
+  </td>
+</tr>
+{{/pending}}
+{{#failedDelivery}}
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="center" style="background-color:#FFF7E7;padding:2px 5% 6px;"><!--[if mso]><v:roundrect href="{{contactUrl}}" style="height:50px;width:252px;v-text-anchor:middle;" arcsize="50%" strokecolor="#1B5B35" strokeweight="1.5px" stroke="t" fillcolor="#FFF7E7"><w:anchorlock/><center style="color:#163B27;font:bold 17px Arial,sans-serif;">{{contactLabel}}&nbsp;&nbsp;&#8594;</center></v:roundrect><![endif]--><!--[if !mso]><!-->
+    <table role="presentation" class="btn" border="0" cellpadding="0" cellspacing="0" align="center" width="252" style="border-collapse:separate;width:252px;max-width:100%;margin:0 auto;mso-hide:all;">
+      <tr>
+        <td bgcolor="#FFF7E7" align="center" class="paper" style="padding:0;border-radius:32px;background-color:#FFF7E7;"><a href="{{contactUrl}}" class="outline" style="display:block;border:2px solid #1B5B35;padding:12px 7px;text-decoration:none;font:700 17px/23px Arial,Helvetica,sans-serif;border-radius:32px;background-color:#FFF7E7;color:#174E30;">{{contactLabel}}&nbsp;&nbsp;&#8594;</a>
+        </td>
+      </tr>
+    </table><!--<![endif]-->
+    {{#buttonUrl}}
+    <a href="{{buttonUrl}}" class="green contact" style="font:700 16px/46px Arial,Helvetica,sans-serif;display:inline-block;text-decoration:underline;color:#1B5B35;white-space:nowrap;">Xem lại đơn hàng</a>
+    {{/buttonUrl}}
+    {{^buttonUrl}}
+    <p class="ink sm" style="font:400 16px/23px Arial,Helvetica,sans-serif;">Liên kết xem đơn đã hết hạn. Vui lòng liên hệ CANE để nhận liên kết mới.</p>
+    {{/buttonUrl}}
+  </td>
+</tr>
+{{/failedDelivery}}
+{{^failedDelivery}}
+{{>button}}
+{{/failedDelivery}}
+{{>order}}

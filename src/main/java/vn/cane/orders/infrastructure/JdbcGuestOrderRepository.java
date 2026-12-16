@@ -66,15 +66,21 @@ public class JdbcGuestOrderRepository implements GuestOrderRepository {
                 .findFirst();
     }
 
-    public List<GuestOrderView.Item> items(UUID id) {
+    public List<ItemSnapshot> items(UUID id) {
         return jdbc.query(
                 """
-            SELECT name_snapshot,unit_label_snapshot,quantity,unit_price_vnd,line_total_vnd
+            SELECT sku,name_snapshot,unit_label_snapshot,quantity,unit_price_vnd,line_total_vnd
             FROM cane.order_items WHERE order_id=:id ORDER BY sku
             """,
                 Map.of("id", id),
-                (r, n) -> new GuestOrderView.Item(
-                        r.getString(1), r.getString(2), r.getInt(3), r.getLong(4), r.getLong(5)));
+                (r, n) -> new ItemSnapshot(
+                        r.getString("sku"),
+                        new GuestOrderView.Item(
+                                r.getString("name_snapshot"),
+                                r.getString("unit_label_snapshot"),
+                                r.getInt("quantity"),
+                                r.getLong("unit_price_vnd"),
+                                r.getLong("line_total_vnd"))));
     }
 
     public List<GuestOrderView.Moment> timeline(UUID id) {

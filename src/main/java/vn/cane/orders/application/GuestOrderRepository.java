@@ -10,13 +10,15 @@ import vn.cane.orders.domain.OrderLinkState;
 public interface GuestOrderRepository {
     Optional<Snapshot> find(UUID id);
 
-    List<GuestOrderView.Item> items(UUID id);
+    List<ItemSnapshot> items(UUID id);
 
     List<GuestOrderView.Moment> timeline(UUID id);
 
     void requestCancel(UUID id, Instant at, String reason);
 
     void rotate(OrderLinkState link);
+
+    record ItemSnapshot(String sku, GuestOrderView.Item item) {}
 
     record Snapshot(
             UUID id,

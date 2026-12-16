@@ -1,0 +1,22 @@
+{{subject}}
+Ghi nhận lúc {{eventAt}}
+{{ownerSubtitle}}
+
+Số tiền cần đối chiếu  {{total}}
+Nội dung chuyển khoản  {{number}}
+{{ownerInstruction}}
+
+{{buttonLabel}}  {{buttonUrl}}
+
+{{orderHeading}} · {{fulfillment}}
+Đặt lúc {{placedAt}}
+{{recipient}} · {{maskedPhone}}
+{{#area}}{{area}}{{/area}}
+{{#items}}
+{{qty}} × {{name}} ({{unit}}) · {{lineTotal}}
+{{/items}}
+Phí giao hàng  {{shipping}}
+Tổng đơn  {{total}}
+
+CANE · Dành cho chủ cửa hàng
+Đăng nhập để xem thông tin mới nhất. Vui lòng giữ riêng email này.

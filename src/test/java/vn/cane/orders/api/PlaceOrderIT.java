@@ -32,7 +32,9 @@ import tools.jackson.databind.node.ObjectNode;
 import vn.cane.CaneApplication;
 import vn.cane.fixture.LinkTestKeys;
 import vn.cane.fixture.TestInfrastructure;
+import vn.cane.orders.application.NotificationOrderReader;
 import vn.cane.orders.application.OrderLinkService;
+import vn.cane.support.transaction.Transactions;
 
 /** Real HTTP/security, role grants, PostgreSQL locks/rollback and Redis invalidation. */
 @Testcontainers
@@ -142,6 +144,14 @@ class PlaceOrderIT {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
         var view = body(response);
+        var reader = context.getBean(NotificationOrderReader.class);
+        var snapshot = context.getBean(Transactions.class).readSnapshot(() -> reader.read(id, true));
+        assertThat(snapshot.items().getFirst().sku()).isEqualTo(sku());
+        var guestItem = view.at("/order/items/0");
+        assertThat(guestItem.propertyNames())
+                .containsExactlyInAnyOrder("name", "unitLabel", "quantity", "unitPriceVnd", "lineTotalVnd");
+        assertThat(guestItem.path("name").asString())
+                .isEqualTo(snapshot.items().getFirst().item().name());
         assertThat(view.path("order").path("recipient").path("phoneMasked").asString())
                 .endsWith("5982");
         assertThat(view.path("order").path("totals").path("totalVnd").asLong())

@@ -1,0 +1,29 @@
+<tr>
+  <td class="paper in shrink" bgcolor="#FFF7E7" align="center" style="background-color:#FFF7E7;padding:23px 5% 22px;">
+    <h1 class="ink" style="margin:0;font:700 27px/33px Arial,Helvetica,sans-serif;color:#163B27;margin:0;">
+    <img src="cid:giao-hang.png@cane" alt="Đang giao hàng" width="309" style="display:block;border:0;width:100%;max-width:309px;height:auto;margin:0 auto;font:700 26px/32px Arial,Helvetica,sans-serif;color:#163B27;"></h1>
+    <p class="ink sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#163B27;margin-top:7px;">Người giao hàng đã nhận đơn từ CANE.</p>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr><td align="left" valign="middle" style="font-size:1px;height:14px;line-height:14px;" height="14">&nbsp;</td></tr>
+    </table>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="center" valign="middle" style="padding:0 0 0 3%;width:47%;" width="47%">{{#paid}}
+          <p class="lemon cap" style="margin:0;font:700 21px/28px Arial,Helvetica,sans-serif;color:#00663F;letter-spacing:-.15px;">Đã thanh toán</p>
+          <p class="ink sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#163B27;margin-top:6px;">Bạn không cần trả thêm khi nhận hàng.</p>
+          {{/paid}}
+          {{^paid}}
+          <p class="ink sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#163B27;">Trả khi nhận hàng</p>
+          <p class="lemon big" style="margin:0;font:700 34px/41px Arial,Helvetica,sans-serif;color:#00663F;margin-top:4px;letter-spacing:-.65px;">{{total}}</p>
+          {{/paid}}</td>
+        <td align="center" valign="middle" style="width:50%;padding:0 0 0 3%;" width="50%"><img src="cid:giao-cane.png@cane" alt="" role="presentation" width="270" style="display:block;border:0;width:100%;max-width:270px;height:auto;margin:0 auto;"></td>
+      </tr>
+    </table>
+  </td>
+</tr>
+{{>button}}
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="center" style="background-color:#FFF7E7;padding:0 5% 21px;">
+    <p class="ink sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#163B27;">Bạn để ý điện thoại để tiện nhận hàng nhé.</p>
+  </td>
+</tr>

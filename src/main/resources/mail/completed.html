@@ -1,0 +1,50 @@
+{{#paid}}
+<tr>
+  <td class="paper in shrink" bgcolor="#FFF7E7" align="center" style="background-color:#FFF7E7;padding:26px 5% 22px;">
+    <h1 class="ink" style="margin:0;font:700 27px/33px Arial,Helvetica,sans-serif;color:#163B27;margin:0;">
+    <img src="cid:loi-cam-on.png@cane" alt="Cảm ơn bạn!" width="264" style="display:block;border:0;width:100%;max-width:264px;height:auto;margin:0 auto;font:700 26px/32px Arial,Helvetica,sans-serif;color:#163B27;"></h1>
+    <p class="ink cap" style="margin:0;font:700 20px/29px Arial,Helvetica,sans-serif;color:#163B27;margin-top:11px;">Đơn hàng <strong class="lemon" style="color:#00663F;font-weight:700;">đã hoàn tất</strong>.</p>
+    <p class="ink sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#163B27;margin-top:7px;">{{#pickup}}Hẹn gặp lại bạn ở CANE nhé!{{/pickup}}{{^pickup}}CANE chúc bạn một ngày ngọt ngào!{{/pickup}}</p>
+  </td>
+</tr>
+{{/paid}}
+{{^paid}}
+<tr>
+  <td class="paper in shrink" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:22px 5% 22px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle" style="padding:0;">
+          <h1 class="ink heading" style="margin:0;font:700 29px/35px Arial,Helvetica,sans-serif;color:#163B27;letter-spacing:-.65px;">Đã giao hàng</h1>
+          <p class="ink sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#163B27;margin-top:8px;">Khi giao hàng, CANE chưa ghi nhận khoản thu tiền mặt.</p>
+        </td>
+        <td align="right" valign="middle" style="width:23%;padding:0 0 0 7px;" width="23%"><img src="cid:kiem-tra-thu.png@cane" alt="" role="presentation" width="99" style="display:block;border:0;width:100%;max-width:99px;height:auto;"></td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="in" style="padding:0 5%;">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse">
+      <tr><td class="divider" style="border-top:1px solid #C9CEB5;font-size:0;line-height:0;padding:0;mso-line-height-rule:exactly;">&nbsp;</td></tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:18px 5%;">
+    <h2 class="amber cap" style="margin:0;font:700 19px/25px Arial,Helvetica,sans-serif;color:#835320;letter-spacing:-.3px;">Nếu bạn đã trả tiền mặt</h2>
+    <p class="ink sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#163B27;margin-top:6px;">Bạn không cần trả thêm. Hãy đọc mã đơn cho CANE để chúng mình kiểm tra.</p>
+  </td>
+</tr>
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="center" style="background-color:#FFF7E7;padding:6px 5% 24px;"><!--[if mso]><v:roundrect href="{{contactUrl}}" style="height:50px;width:252px;v-text-anchor:middle;" arcsize="50%" strokecolor="#1B5B35" strokeweight="1.5px" stroke="t" fillcolor="#FFF7E7"><w:anchorlock/><center style="color:#163B27;font:bold 17px Arial,sans-serif;">{{contactLabel}}&nbsp;&nbsp;&#8594;</center></v:roundrect><![endif]--><!--[if !mso]><!-->
+    <table role="presentation" class="btn" border="0" cellpadding="0" cellspacing="0" align="center" width="252" style="border-collapse:separate;width:252px;max-width:100%;margin:0 auto;mso-hide:all;">
+      <tr>
+        <td bgcolor="#FFF7E7" align="center" class="paper" style="padding:0;border-radius:32px;background-color:#FFF7E7;"><a href="{{contactUrl}}" class="outline" style="display:block;border:2px solid #1B5B35;padding:12px 7px;text-decoration:none;font:700 17px/23px Arial,Helvetica,sans-serif;border-radius:32px;background-color:#FFF7E7;color:#174E30;">{{contactLabel}}&nbsp;&nbsp;&#8594;</a>
+        </td>
+      </tr>
+    </table><!--<![endif]-->
+  </td>
+</tr>
+{{/paid}}
+{{>order}}
+{{>button}}

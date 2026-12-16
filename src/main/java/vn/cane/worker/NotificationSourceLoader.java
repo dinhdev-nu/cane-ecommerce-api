@@ -17,6 +17,7 @@ import vn.cane.support.transaction.Transactions;
 @Component
 @Profile("worker & !api")
 public final class NotificationSourceLoader {
+    static final Set<String> WITHOUT_ORDER_ITEMS = Set.of("payment_received", "shipped", "link_resent");
     private static final Map<String, Set<String>> KINDS = Map.ofEntries(
             Map.entry("order_placed", Set.of("order_placed")),
             Map.entry("owner_new_order", Set.of("order_placed")),
@@ -73,7 +74,8 @@ public final class NotificationSourceLoader {
         boolean owner = lease.kind().startsWith("owner_");
         require(Set.of("email", "telegram").contains(lease.channel())
                 && (owner || lease.channel().equals("email")));
-        var order = lease.orderId() == null ? null : orders.read(lease.orderId());
+        boolean includeItems = !WITHOUT_ORDER_ITEMS.contains(lease.kind());
+        var order = lease.orderId() == null ? null : orders.read(lease.orderId(), includeItems);
         var receipt = lease.paymentId() == null ? null : receipts.read(lease.paymentId());
         var facts = event.facts();
         if (facts.has("paymentStatus"))
