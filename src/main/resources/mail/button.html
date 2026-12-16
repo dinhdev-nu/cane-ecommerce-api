@@ -1,0 +1,19 @@
+{{#buttonUrl}}
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="center" style="background-color:#FFF7E7;padding:6px 5% 24px;"><!--[if mso]><v:roundrect href="{{buttonUrl}}" style="height:50px;width:252px;v-text-anchor:middle;" arcsize="50%" strokecolor="#1B5B35" strokeweight="1.5px" stroke="t" fillcolor="#FFF7E7"><w:anchorlock/><center style="color:#163B27;font:bold 17px Arial,sans-serif;">{{buttonLabel}}&nbsp;&nbsp;&#8594;</center></v:roundrect><![endif]--><!--[if !mso]><!-->
+    <table role="presentation" class="btn" border="0" cellpadding="0" cellspacing="0" align="center" width="252" style="border-collapse:separate;width:252px;max-width:100%;margin:0 auto;mso-hide:all;">
+      <tr>
+        <td bgcolor="#FFF7E7" align="center" class="paper" style="padding:0;border-radius:32px;background-color:#FFF7E7;"><a href="{{buttonUrl}}" class="outline" style="display:block;border:2px solid #1B5B35;padding:12px 7px;text-decoration:none;font:700 17px/23px Arial,Helvetica,sans-serif;border-radius:32px;background-color:#FFF7E7;color:#174E30;">{{buttonLabel}}&nbsp;&nbsp;&#8594;</a>
+        </td>
+      </tr>
+    </table><!--<![endif]-->
+  </td>
+</tr>
+{{/buttonUrl}}
+{{^buttonUrl}}
+<tr>
+  <td class="paper in" align="center" bgcolor="#FFF7E7" style="padding:6px 5% 22px;">
+    <p class="ink sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#163B27;">Liên kết xem đơn đã hết hạn. Vui lòng liên hệ CANE để nhận liên kết mới.</p>
+  </td>
+</tr>
+{{/buttonUrl}}

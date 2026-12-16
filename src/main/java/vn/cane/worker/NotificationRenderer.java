@@ -1,6 +1,12 @@
 package vn.cane.worker;
 
+import java.net.URI;
+import java.text.NumberFormat;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
@@ -10,14 +16,18 @@ import vn.cane.admin.application.CheckoutSettings;
 import vn.cane.orders.application.OrderLinkTokens;
 import vn.cane.orders.domain.OrderLinkState;
 
-/** Templates consume allowlisted immutable event facts. All dynamic HTML is escaped here. */
+/** The text alternative and HTML share one decision about the current signed guest link. */
 @Component
 @Profile("worker & !api")
 public final class NotificationRenderer {
+    static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final DateTimeFormatter TIME =
+            DateTimeFormatter.ofPattern("HH:mm · dd/MM/uuuu", Locale.ROOT).withZone(VIETNAM);
     private final OrderLinkTokens tokens;
     private final Clock clock;
     private final String origin;
     private final boolean vietnamese;
+    private final EmailTemplates emails;
 
     public NotificationRenderer(
             OrderLinkTokens tokens,
@@ -30,14 +40,20 @@ public final class NotificationRenderer {
         this.tokens = tokens;
         this.clock = clock;
         this.origin = origin.replaceAll("/$", "");
+        this.emails = vietnamese ? new EmailTemplates(this.origin) : null;
     }
 
     public Rendered render(OutboxLease lease, NotificationSourceLoader.Source source) {
         boolean owner = lease.kind().startsWith("owner_");
         var event = source.event();
+        if (vietnamese && owner && lease.channel().equals("telegram")) {
+            return TelegramTemplate.render(lease, source, origin);
+        }
+        if (vietnamese && owner && lease.channel().equals("email")) return emails.owner(lease, source);
         var facts = event.facts();
         boolean reviewedReceipt = lease.kind().equals("payment_received")
-                && "close_review".equals(facts.path("action").asString(""));
+                && ("close_review".equals(facts.path("action").asString(""))
+                        || event.kind().equals("payment_applied"));
         String number = source.order() == null ? "" : source.order().order().number();
         String title = title(lease.kind());
         var text = new StringBuilder(title)
@@ -62,7 +78,8 @@ public final class NotificationRenderer {
                     .append('\n');
         if (lease.kind().equals("order_placed") || lease.kind().equals("owner_new_order")) {
             var row = source.order().order();
-            for (var item : source.order().items())
+            for (var line : source.order().items()) {
+                var item = line.item();
                 text.append(item.quantity())
                         .append(" × ")
                         .append(item.name())
@@ -71,6 +88,7 @@ public final class NotificationRenderer {
                         .append(") — ")
                         .append(item.lineTotalVnd())
                         .append(" VND\n");
+            }
             text.append(copy("Total: ", "Tổng tiền: "))
                     .append(row.total())
                     .append(copy(" VND\nReceiving: ", " VND\nCách nhận: "))
@@ -130,12 +148,17 @@ public final class NotificationRenderer {
         String viewUrl = null;
         if (!owner) {
             var row = source.order().order();
+            if (vietnamese) appendCustomerDetails(text, lease.kind(), source);
             var link = new OrderLinkState(row.id(), row.linkVersion(), row.linkExpiresAt());
             if (link.validAt(clock.instant())) {
                 viewUrl = origin + "/orders/view#t=" + tokens.sign(link).value();
                 text.append(copy("View order: ", "Xem đơn của bạn: "))
                         .append(viewUrl)
                         .append('\n');
+                if (vietnamese && lease.kind().equals("link_resent"))
+                    text.append("Có hiệu lực đến ")
+                            .append(timestamp(link.expiresAt()))
+                            .append(" (giờ Việt Nam)\n");
             } else {
                 expiredId = row.id();
                 expiredVersion = row.linkVersion();
@@ -149,7 +172,13 @@ public final class NotificationRenderer {
         if (phone != null)
             text.append(copy("Support: ", "Hỗ trợ bạn: ")).append(phone).append('\n');
         if (zalo != null) text.append("Zalo: ").append(zalo).append('\n');
+        if (vietnamese && (phone == null || phone.isBlank()) && (zalo == null || zalo.isBlank()))
+            text.append("Liên hệ CANE: ").append(origin).append("/contact\n");
         String body = text.toString();
+        if (vietnamese && !owner && lease.channel().equals("email")) {
+            var email = emails.render(lease, source, viewUrl);
+            return new Rendered(email.subject(), body, email.html(), expiredId, expiredVersion);
+        }
         String html = escape(body);
         if (viewUrl != null) {
             String safeUrl = escape(viewUrl);
@@ -161,6 +190,31 @@ public final class NotificationRenderer {
                 "<!doctype html><html><body><pre style=\"white-space:pre-wrap\">" + html + "</pre></body></html>",
                 expiredId,
                 expiredVersion);
+    }
+
+    private static void appendCustomerDetails(StringBuilder text, String kind, NotificationSourceLoader.Source source) {
+        var row = source.order().order();
+        var facts = source.event().facts();
+        String payment = facts.path("paymentStatus").asString("");
+        if (kind.equals("ready_pickup")) {
+            var store = row.store();
+            for (String key : java.util.List.of("name", "address", "openingHours", "pickupGuidance")) {
+                String detail = text(store, key);
+                if (detail == null || detail.isBlank()) continue;
+                if (key.equals("openingHours")) text.append("Giờ mở cửa: ");
+                text.append(detail).append('\n');
+            }
+        }
+        if (payment.equals("unpaid") && (kind.equals("shipped") || kind.equals("ready_pickup"))) {
+            text.append(kind.equals("shipped") ? "Trả khi nhận hàng: " : "Trả tiền mặt tại quầy: ")
+                    .append(money(row.total()))
+                    .append("\nNếu đã thanh toán, bạn không cần trả thêm.\n");
+        }
+        if (payment.equals("refund_pending") && (kind.equals("cancelled") || kind.equals("delivery_failed_closed"))) {
+            var amount = facts.path("amountVnd");
+            if (amount.isIntegralNumber() && amount.asLong() > 0)
+                text.append("Số tiền chờ hoàn: ").append(money(amount.asLong())).append('\n');
+        }
     }
 
     private String title(String kind) {
@@ -202,7 +256,10 @@ public final class NotificationRenderer {
     }
 
     private String state(String value) {
-        if (!vietnamese) return value;
+        return vietnamese ? vietnameseState(value) : value;
+    }
+
+    static String vietnameseState(String value) {
         return switch (value) {
             case "unpaid" -> "Chưa thanh toán";
             case "paid" -> "Đã thanh toán";
@@ -225,6 +282,25 @@ public final class NotificationRenderer {
         };
     }
 
+    static void validateOrigin(String origin) {
+        var url = URI.create(origin);
+        if (url.getHost() == null
+                || url.getRawUserInfo() != null
+                || !url.getRawPath().isEmpty()
+                || url.getRawQuery() != null
+                || url.getRawFragment() != null
+                || !("https".equalsIgnoreCase(url.getScheme()) || "http".equalsIgnoreCase(url.getScheme())))
+            throw new IllegalStateException("Invalid notification public origin");
+    }
+
+    static String timestamp(Instant at) {
+        return TIME.format(at);
+    }
+
+    static String money(long amount) {
+        return NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount) + "đ";
+    }
+
     static String escape(String value) {
         return value.replace("&", "&amp;")
                 .replace("<", "&lt;")
@@ -237,7 +313,17 @@ public final class NotificationRenderer {
         return node == null ? null : CheckoutSettings.text(node, key);
     }
 
-    public record Rendered(String subject, String text, String html, UUID expiredOrderId, long expiredVersion) {
+    public record Rendered(
+            String subject,
+            String text,
+            String html,
+            UUID expiredOrderId,
+            long expiredVersion,
+            String telegramButtonUrl) {
+        public Rendered(String subject, String text, String html, UUID expiredOrderId, long expiredVersion) {
+            this(subject, text, html, expiredOrderId, expiredVersion, null);
+        }
+
         @Override
         public String toString() {
             return "RenderedNotification[redacted]";

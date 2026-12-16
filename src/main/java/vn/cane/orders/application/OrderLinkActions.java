@@ -82,7 +82,9 @@ public final class OrderLinkActions {
                     row.status(),
                     row.paymentStatus(),
                     row.fulfillment(),
-                    orders.items(row.id()),
+                    orders.items(row.id()).stream()
+                            .map(GuestOrderRepository.ItemSnapshot::item)
+                            .toList(),
                     new GuestOrderView.Recipient(row.name(), maskPhone(row.phone())),
                     row.address() != null ? text(row.address(), "wardName") : text(row.store(), "address"),
                     new GuestOrderView.Totals(row.subtotal(), row.shippingFee(), row.total()),

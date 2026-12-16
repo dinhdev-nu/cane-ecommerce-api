@@ -140,6 +140,7 @@ public final class ReminderService {
         var facts = json.createObjectNode()
                 .put("alertType", type)
                 .put("objectId", target.id().toString())
+                .put("alertSince", target.since().toString())
                 .put("date", now.atZone(BUSINESS_ZONE).toLocalDate().toString());
         if (type.equals("notification_exhausted"))
             facts.put("failedOutboxId", target.id().toString());

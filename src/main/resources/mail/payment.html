@@ -1,0 +1,32 @@
+<tr>
+  <td class="paper in shrink" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:24px 5% 22px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle" style="padding:0;">{{#normalPayment}}
+          <h1 class="ink" style="margin:0;font:700 27px/33px Arial,Helvetica,sans-serif;color:#163B27;margin:0;">
+          <img src="cid:da-nhan.png@cane" alt="Đã nhận tiền" width="255" style="display:block;border:0;width:100%;max-width:255px;height:auto;margin:0;font:700 26px/32px Arial,Helvetica,sans-serif;color:#163B27;"></h1>
+          {{/normalPayment}}
+          {{^normalPayment}}
+          <h1 class="ink heading" style="margin:0;font:700 29px/35px Arial,Helvetica,sans-serif;color:#163B27;letter-spacing:-.65px;">{{paymentTitle}}</h1>
+          {{/normalPayment}}<p class="lemon big" style="margin:0;font:700 34px/41px Arial,Helvetica,sans-serif;color:#00663F;margin-top:4px;letter-spacing:-.65px;">{{amount}}</p>
+          <p class="ink sm" style="margin:0;font:400 17px/25px Arial,Helvetica,sans-serif;color:#163B27;margin-top:6px;">{{paymentLabel}}</p>
+        </td>
+        <td align="right" valign="middle" style="width:27%;padding:0 0 0 7px;" width="27%"><img src="cid:{{paymentIcon}}.png@cane" alt="" role="presentation" width="129" style="display:block;border:0;width:100%;max-width:129px;height:auto;"></td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="in" style="padding:0 5%;">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse">
+      <tr><td class="divider" style="border-top:1px solid #C9CEB5;font-size:0;line-height:0;padding:0;mso-line-height-rule:exactly;">&nbsp;</td></tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="paper in" bgcolor="#FFF7E7" align="left" style="background-color:#FFF7E7;padding:18px 5%;">
+    <h2 class="green cap" style="margin:0;font:700 19px/25px Arial,Helvetica,sans-serif;color:#1B5B35;letter-spacing:-.3px;">{{paymentHeading}}</h2>
+    <p class="ink sm" style="margin:0;font:400 16px/23px Arial,Helvetica,sans-serif;color:#163B27;margin-top:6px;">{{paymentDetail}}</p>
+  </td>
+</tr>
+{{>button}}

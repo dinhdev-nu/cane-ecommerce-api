@@ -177,6 +177,10 @@ class NotificationWorkerIT {
         assertThat(service.claim()).isEmpty();
         assertThat(status(id)).isEqualTo("exhausted");
         var alert = service.claim().getFirst();
+        assertThat(alert.channel()).isEqualTo("telegram");
+        var source = loader().load(alert);
+        assertThat(source.order().items()).isEmpty();
+        assertThat(source.failedChannel()).isEqualTo("email");
         owner.update("UPDATE cane.notification_outbox SET attempts=8 WHERE id=?", alert.id());
         var last = new OutboxLease(
                 alert.id(),
@@ -226,6 +230,26 @@ class NotificationWorkerIT {
     }
 
     @Test
+    void expiredLinkAlertsStopWhenRecipientIsRedactedAfterClaim() {
+        UUID id = order();
+        owner.update("""
+                UPDATE cane.orders SET status='cancelled',cancel_kind='before_handover',
+                  cancel_reason='MOCK cancelled',cancelled_at=now(),link_expires_at=created_at + interval '1 second'
+                WHERE id=?
+                """, id);
+        alerts.expired(id, 1);
+        var leases = service.claim();
+        assertThat(leases).extracting(OutboxLease::channel).containsExactlyInAnyOrder("email", "telegram");
+        var loader = loader();
+        for (var lease : leases) assertThat(loader.load(lease).skip()).isFalse();
+
+        assertThat(owner.queryForObject(
+                        "SELECT cane.process_recipient_retention(?,now(),'verified_request',true)", String.class, id))
+                .isEqualTo("redacted");
+        for (var lease : leases) assertThat(loader.load(lease).skip()).isTrue();
+    }
+
+    @Test
     void sourceIsHistoricalAndNeverSubstitutesAReceiptAfterRelink() {
         Instant confirmedAt = clock.instant().minusSeconds(3600);
         UUID original = order(),
@@ -264,6 +288,7 @@ class NotificationWorkerIT {
         var lease = service.claim().getFirst();
         var source = loader().load(lease);
         assertThat(source.order().order().id()).isEqualTo(original);
+        assertThat(source.order().items()).isEmpty();
         assertThat(source.receiptConfirmedAt()).isEqualTo(confirmedAt);
         owner.update("UPDATE cane.notification_outbox SET attempts=8 WHERE id=?", out);
         var last = new OutboxLease(
@@ -288,6 +313,75 @@ class NotificationWorkerIT {
                 new JdbcReceiptNotificationReader(named),
                 settings,
                 clock);
+    }
+
+    @Test
+    void telegramNewOrderLoadsThePlacedItemsWithoutCustomerDetailsInTheMessage() {
+        var id = enqueue(order());
+        owner.update(
+                "UPDATE cane.notification_outbox SET kind='owner_new_order',channel='telegram',recipient='12345678' WHERE id=?",
+                id);
+        var lease = service.claim().getFirst();
+        var source = loader().load(lease);
+        assertThat(source.order().items()).hasSize(1);
+        var renderer = new NotificationRenderer(null, clock, "https://shop.example.invalid", "vi");
+        assertThat(renderer.render(lease, source).text())
+                .contains("Đơn mới", "MOCK &lt;item&gt;", "Thu tại quầy", "10.000đ")
+                .doesNotContain("MOCK TEST", "0338825982", "customer@example.invalid", "#t=");
+    }
+
+    @Test
+    void progressRemindersLoadItemsOnlyForOwnerEmail() {
+        UUID id = order();
+        for (String status : List.of("confirmed", "preparing", "ready_for_pickup")) {
+            owner.update("UPDATE cane.orders SET status=? WHERE id=?", status, id);
+            var facts = JSON.createObjectNode().put("alertType", status).toString();
+            var email = ownerAlert(id, null, "owner_alert", "email", facts);
+            var telegram = ownerAlert(id, null, "owner_alert", "telegram", facts);
+            assertThat(email.skip()).isFalse();
+            assertThat(email.order().items()).hasSize(1);
+            assertThat(telegram.order().items()).isEmpty();
+        }
+    }
+
+    @Test
+    void ownerReceiptAlertsCheckRecordedFactsButPeriodicReviewUsesTheReceipt() {
+        UUID id = order(), receipt = UUID.randomUUID();
+        owner.update(
+                "INSERT INTO cane.payments(id,order_id,method,amount_vnd,confirmed_by,order_link_verified,needs_review) VALUES (?,?,'cash',9000,'system',true,true)",
+                receipt,
+                id);
+        var direct = JSON.createObjectNode()
+                .put("amountVnd", 9000)
+                .put("method", "cash")
+                .put("orderLinkVerified", true);
+        var valid = ownerAlert(id, receipt, "payment_received", "telegram", direct.toString());
+        assertThat(valid.skip()).isFalse();
+        for (var mismatch : List.of(
+                direct.deepCopy().put("amountVnd", 10000), direct.deepCopy().put("method", "bank"))) {
+            assertThatThrownBy(() -> ownerAlert(id, receipt, "payment_received", "telegram", mismatch.toString()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Notification source invalid");
+        }
+        var review = ownerAlert(id, receipt, "owner_alert", "email", "{\"alertType\":\"payment_review\"}");
+        assertThat(review.skip()).isFalse();
+        assertThat(review.receiptAmountVnd()).isEqualTo(9000L);
+        assertThat(review.order().items()).isEmpty();
+    }
+
+    private NotificationSourceLoader.Source ownerAlert(
+            UUID id, UUID receipt, String eventKind, String channel, String facts) {
+        UUID event = UUID.randomUUID();
+        owner.update(
+                "INSERT INTO cane.business_events(id,order_id,payment_id,kind,actor,data) VALUES (?,?,?,?,'system',CAST(? AS jsonb))",
+                event,
+                id,
+                receipt,
+                eventKind,
+                facts);
+        var lease = new OutboxLease(
+                UUID.randomUUID(), "owner_alert", id, receipt, event, channel, "fixture", 1, clock.instant());
+        return loader().load(lease);
     }
 
     @Test

@@ -1,7 +1,10 @@
 package vn.cane.worker;
 
+import jakarta.activation.DataHandler;
 import jakarta.annotation.PreDestroy;
 import jakarta.mail.Message;
+import jakarta.mail.MessagingException;
+import jakarta.mail.Part;
 import jakarta.mail.Session;
 import jakarta.mail.Transport;
 import jakarta.mail.internet.AddressException;
@@ -9,6 +12,8 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
+import jakarta.mail.util.ByteArrayDataSource;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -19,9 +24,11 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Properties;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,6 +38,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Profile("worker & !api")
 @ConditionalOnProperty(name = "cane.notifications.enabled", havingValue = "true")
 public final class ConfiguredNotificationProvider implements NotificationProvider {
+    private static final Pattern INLINE_PNG =
+            Pattern.compile("<img(?=\\s)[^<>]*?\\ssrc=\"cid:([a-z0-9-]+\\.png)@cane\"");
+
     private final String host, username, password, from, fromName, telegramMode, botToken;
     private final InternetAddress replyTo;
     private final InternetAddress feedbackTo;
@@ -141,9 +151,7 @@ public final class ConfiguredNotificationProvider implements NotificationProvide
             var plain = new MimeBodyPart();
             plain.setText(content.text(), StandardCharsets.UTF_8.name());
             parts.addBodyPart(plain);
-            var html = new MimeBodyPart();
-            html.setContent(content.html(), "text/html; charset=UTF-8");
-            parts.addBodyPart(html);
+            parts.addBodyPart(htmlPart(content.html()));
             message.setContent(parts);
             message.saveChanges();
             // SMTP has no exactly-once API; a stable Message-ID is diagnostic/dedup assistance only.
@@ -163,13 +171,50 @@ public final class ConfiguredNotificationProvider implements NotificationProvide
         }
     }
 
+    private static MimeBodyPart htmlPart(String markup) throws MessagingException, IOException {
+        var html = new MimeBodyPart();
+        html.setText(markup, StandardCharsets.UTF_8.name(), "html");
+        var images = INLINE_PNG
+                .matcher(markup)
+                .results()
+                .map(match -> match.group(1))
+                .distinct()
+                .toList();
+        if (images.isEmpty()) return html;
+
+        // Group only the HTML alternative with its referenced classpath images.
+        var related = new MimeMultipart("related");
+        related.addBodyPart(html);
+        for (String name : images) {
+            var png = new ClassPathResource("mail/images/" + name).getContentAsByteArray();
+            var image = new MimeBodyPart();
+            image.setDataHandler(new DataHandler(new ByteArrayDataSource(png, "image/png")));
+            image.setDisposition(Part.INLINE);
+            image.setContentID("<" + name + "@cane>");
+            related.addBodyPart(image);
+        }
+        var part = new MimeBodyPart();
+        part.setContent(related);
+        part.setHeader("Content-Type", related.getContentType() + "; type=\"text/html\"");
+        return part;
+    }
+
     private void telegram(OutboxLease lease, NotificationRenderer.Rendered content) throws Exception {
         String text = content.text();
-        if (text.codePointCount(0, text.length()) > 4000) text = text.substring(0, text.offsetByCodePoints(0, 4000));
-        var body = json.createObjectNode()
-                .put("chat_id", lease.recipient())
-                .put("text", text)
-                .put("disable_web_page_preview", true);
+        var body = json.createObjectNode().put("chat_id", lease.recipient());
+        if (content.telegramButtonUrl() != null) {
+            // Never truncate formatted text in the middle of an entity or tag.
+            body.put("parse_mode", "HTML");
+            body.putObject("reply_markup")
+                    .putArray("inline_keyboard")
+                    .addArray()
+                    .addObject()
+                    .put("text", "Mở danh sách đơn hàng")
+                    .put("url", content.telegramButtonUrl());
+        } else if (text.codePointCount(0, text.length()) > 4000) {
+            text = text.substring(0, text.offsetByCodePoints(0, 4000));
+        }
+        body.put("text", text).putObject("link_preview_options").put("is_disabled", true);
         if (telegramMode.equals("mock")) {
             Files.createDirectories(capture);
             body.put("mock", true).put("outboxId", lease.id().toString()).put("attempt", lease.attempts());

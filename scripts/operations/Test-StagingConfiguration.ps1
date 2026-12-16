@@ -139,7 +139,17 @@ try {
         if ($api.HasExited -or $worker.HasExited) { throw 'Local runtime exited before readiness.' }
         $apiReady = Select-String -LiteralPath (Join-Path $work 'api.log') -SimpleMatch 'Runtime infrastructure verified' -Quiet
         $workerReady = Select-String -LiteralPath (Join-Path $work 'worker.log') -SimpleMatch 'Runtime infrastructure verified' -Quiet
-        if ($apiReady -and $workerReady) { break }
+        # InfrastructureStartupCheck runs before the HTTP connector starts listening.
+        if ($apiReady -and $workerReady) {
+            $listenerCheck = [Net.Sockets.TcpClient]::new()
+            try {
+                $listenerCheck.Connect([Net.IPAddress]::Loopback, $apiPort)
+                break
+            } catch [Net.Sockets.SocketException] {
+                if ($_.Exception.GetBaseException().SocketErrorCode -ne [Net.Sockets.SocketError]::ConnectionRefused) { throw }
+                $apiReady = $false
+            } finally { $listenerCheck.Dispose() }
+        }
         Start-Sleep -Milliseconds 200
     } while ([DateTimeOffset]::UtcNow -lt $deadline)
     if (-not ($apiReady -and $workerReady)) { throw 'Local runtime readiness timed out.' }

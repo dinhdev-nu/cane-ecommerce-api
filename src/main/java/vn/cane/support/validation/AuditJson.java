@@ -39,6 +39,7 @@ public final class AuditJson {
             "linkVersion",
             "linkExpiresAt",
             "alertType",
+            "alertSince",
             "objectId",
             "date",
             "failedOutboxId");

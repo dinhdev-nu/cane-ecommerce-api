@@ -2,18 +2,25 @@ package vn.cane.worker;
 
 import static org.assertj.core.api.Assertions.*;
 
+import jakarta.mail.Multipart;
+import jakarta.mail.Part;
 import jakarta.mail.Session;
+import jakarta.mail.internet.ContentType;
 import jakarta.mail.internet.MimeMessage;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.json.JsonMapper;
 
 class ConfiguredNotificationProviderTest {
@@ -25,13 +32,14 @@ class ConfiguredNotificationProviderTest {
     private record CapturedMessage(String mailFrom, String data) {}
 
     @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void smtpCaptureReceivesMimeAndStableMessageIdAndTelegramMockNeverCallsNetwork(boolean configured)
-            throws Exception {
+    @CsvSource({"false,false", "true,false", "false,true", "true,true"})
+    void smtpCaptureReceivesMimeAndStableMessageIdAndTelegramMockNeverCallsNetwork(
+            boolean configured, boolean withImages) throws Exception {
         String replyTo = configured ? "support@example.invalid" : "";
         String feedbackTo = configured ? "feedback@example.invalid" : "";
         try (var server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
                 var executor = Executors.newSingleThreadExecutor()) {
+            server.setSoTimeout(5000);
             var capture = executor.submit(() -> {
                 try (var socket = server.accept();
                         var reader = new BufferedReader(
@@ -92,8 +100,18 @@ class ConfiguredNotificationProviderTest {
                     "guest@example.invalid",
                     1,
                     Instant.now());
+            String markup = "<p>Xin chào bạn.</p>";
+            if (withImages) {
+                markup += """
+                        <img src="cid:cane.png@cane" alt="CANE">
+                        <img alt="" src="cid:don-da-huy.png@cane">
+                        <img src="cid:cane.png@cane" alt="">
+                        <img data-src="cid:ignored.png@cane" alt="">
+                        <img src="cid:../outside.png@cane" alt="">
+                        <p>cid:ignored.png@cane</p>""";
+            }
             var message = new NotificationRenderer.Rendered(
-                    "Cane Shop đã nhận đơn", "Xin chào bạn.\nHỗ trợ: MOCK", "<p>Xin chào bạn.</p>", null, 0);
+                    "Cane Shop đã nhận đơn", "Xin chào bạn.\nHỗ trợ: MOCK", markup, null, 0);
             try {
                 provider.send(lease, message);
                 var captured = capture.get(5, TimeUnit.SECONDS);
@@ -107,9 +125,25 @@ class ConfiguredNotificationProviderTest {
                 assertThat(mime.getHeader("Reply-To", null)).isEqualTo(replyTo.isEmpty() ? null : replyTo);
                 assertThat(mime.getHeader("Return-Path", null))
                         .isEqualTo(feedbackTo.isEmpty() ? null : "<" + feedbackTo + ">");
-                var parts = (jakarta.mail.Multipart) mime.getContent();
+                assertThat(mime.isMimeType("multipart/alternative")).isTrue();
+                var parts = (Multipart) mime.getContent();
+                assertThat(parts.getCount()).isEqualTo(2);
+                assertThat(parts.getBodyPart(0).isMimeType("text/plain")).isTrue();
                 assertThat(parts.getBodyPart(0).getContent().toString().replace("\r\n", "\n"))
                         .isEqualTo(message.text());
+                Part html = parts.getBodyPart(1);
+                if (withImages) {
+                    assertThat(html.isMimeType("multipart/related")).isTrue();
+                    assertThat(new ContentType(html.getContentType()).getParameter("type"))
+                            .isEqualTo("text/html");
+                    var related = (Multipart) html.getContent();
+                    assertThat(related.getCount()).isEqualTo(3);
+                    assertInlinePng(related.getBodyPart(1), "cane.png");
+                    assertInlinePng(related.getBodyPart(2), "don-da-huy.png");
+                    html = related.getBodyPart(0);
+                }
+                assertThat(html.isMimeType("text/html")).isTrue();
+                assertThat(html.getContent().toString().replace("\r\n", "\n")).isEqualTo(markup);
                 var telegram = new OutboxLease(
                         UUID.randomUUID(),
                         "owner_alert",
@@ -124,9 +158,71 @@ class ConfiguredNotificationProviderTest {
                 var mock = JSON.readTree(Files.readString(directory.resolve(telegram.id() + "-1.telegram.json")));
                 assertThat(mock.path("mock").asBoolean()).isTrue();
                 assertThat(mock.path("text").asString()).isEqualTo(message.text());
+                assertThat(mock.has("parse_mode")).isFalse();
+                assertThat(mock.has("reply_markup")).isFalse();
             } finally {
                 provider.close();
             }
+        }
+    }
+
+    @Test
+    void telegramMockCapturesTheFormattedMessageAndAdminButton() throws Exception {
+        var provider = new ConfiguredNotificationProvider(
+                "test",
+                "capture",
+                "127.0.0.1",
+                1025,
+                "",
+                "",
+                "dev@cane.invalid",
+                "CANE",
+                "",
+                "",
+                "mock",
+                "",
+                directory.toString(),
+                JSON);
+        var lease = new OutboxLease(
+                UUID.randomUUID(),
+                "owner_alert",
+                null,
+                null,
+                UUID.randomUUID(),
+                "telegram",
+                "12345678",
+                1,
+                Instant.now());
+        var event = new JdbcOutboxQueue.Event(
+                null,
+                null,
+                "notification_exhausted",
+                null,
+                JSON.createObjectNode().put("failedOutboxId", UUID.randomUUID().toString()),
+                lease.lockedAt());
+        var source = new NotificationSourceLoader.Source(event, null, null, Map.of(), false);
+        var renderer = new NotificationRenderer(null, Clock.systemUTC(), "https://shop.example.invalid/", "vi");
+        try {
+            provider.send(lease, renderer.render(lease, source));
+            var json = JSON.readTree(Files.readString(directory.resolve(lease.id() + "-1.telegram.json")));
+            assertThat(json.path("chat_id").asString()).isEqualTo("12345678");
+            assertThat(json.path("parse_mode").asString()).isEqualTo("HTML");
+            assertThat(json.path("text").asString()).contains("<b>", "Lỗi gửi").doesNotContain("{{", "#t=");
+            assertThat(json.at("/link_preview_options/is_disabled").asBoolean()).isTrue();
+            assertThat(json.at("/reply_markup/inline_keyboard/0/0/url").asString())
+                    .isEqualTo("https://shop.example.invalid/admin/orders");
+        } finally {
+            provider.close();
+        }
+    }
+
+    private static void assertInlinePng(Part image, String name) throws Exception {
+        assertThat(image.isMimeType("image/png")).isTrue();
+        assertThat(image.getDisposition()).isEqualTo(Part.INLINE);
+        assertThat(image.getHeader("Content-ID")).containsExactly("<" + name + "@cane>");
+        try (var stream = image.getInputStream()) {
+            assertThat(stream.readAllBytes())
+                    .isEqualTo(new ClassPathResource("mail/images/" + name).getContentAsByteArray());
         }
     }
 }
