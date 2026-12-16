@@ -68,8 +68,10 @@ class NotificationRendererTest {
     void cashDueAndPickupInstructionsUseTheEventAndOrderSnapshot(String kind) {
         var lease = lease(kind);
         String due = kind.equals("shipped") ? "Trả khi nhận hàng: " : "Trả tiền mặt tại quầy: ";
-        var text = renderer.render(lease, source(lease, false)).text();
-        assertThat(text).contains(due + "10.000đ");
+        var message = renderer.render(lease, source(lease, false));
+        var text = message.text();
+        assertThat(text).contains(due + "10.000đ", "Nếu đã thanh toán, bạn không cần trả thêm.");
+        assertThat(message.html()).contains("Nếu đã thanh toán, bạn không cần trả thêm.");
         if (kind.equals("ready_pickup"))
             assertThat(text).contains("Quầy mẫu", "MOCK shop", "Giờ mở cửa: 08:00–18:00", "Đọc mã đơn tại quầy.");
         else assertThat(text).doesNotContain("MOCK shop");
@@ -96,6 +98,40 @@ class NotificationRendererTest {
         assertThat(renderer.render(lease, noSupport).text())
                 .contains("đã hết hạn", "https://cane.example.test/contact")
                 .doesNotContain("#t=", "Có hiệu lực đến");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"paid", "refund_pending"})
+    void applyingAnExistingTransferKeepsTheOriginalReceiptTimeAndOutcome(String status) {
+        var lease = lease("payment_received");
+        var original = source(lease, false, status);
+        var event = original.event();
+        var facts = JSON.createObjectNode()
+                .put("paymentStatus", status)
+                .put("amountVnd", 10000)
+                .put("method", "bank")
+                .put("isPrincipal", true);
+        if (status.equals("refund_pending")) facts.put("action", "apply_to_order");
+        var applied = new JdbcOutboxQueue.Event(
+                event.orderId(), event.paymentId(), "payment_applied", null, facts, event.at());
+        var message = renderer.render(
+                lease,
+                new NotificationSourceLoader.Source(
+                        applied, original.order(), original.receiptConfirmedAt(), original.settings(), false));
+        assertThat(message.html())
+                .contains(
+                        "Đã đối chiếu chuyển khoản",
+                        "Khoản tiền đã nhận lúc 06:58 · 16/11/2026",
+                        "06:59 · 16/11/2026",
+                        "10.000đ",
+                        status.equals("paid") ? "Đã thanh toán" : "Chờ hoàn tiền")
+                .doesNotContain("Đã nhận khoản chuyển thêm");
+        assertThat(message.text())
+                .contains(
+                        "Khoản thu gốc được ghi nhận lúc: " + original.receiptConfirmedAt(),
+                        "Liên kết được xác minh lúc: " + event.at(),
+                        "trước đó",
+                        status.equals("paid") ? "Đã thanh toán" : "Chờ hoàn tiền");
     }
 
     @ParameterizedTest

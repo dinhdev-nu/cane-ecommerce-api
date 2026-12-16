@@ -172,6 +172,7 @@ public final class NotificationSourceLoader {
         String type = event.ownerAlertType();
         if (type.equals("link_expired"))
             return order != null
+                    && order.order().email() != null
                     && order.order().linkVersion()
                             == event.facts().path("linkVersion").asLong()
                     && !clock.instant().isBefore(order.order().linkExpiresAt());

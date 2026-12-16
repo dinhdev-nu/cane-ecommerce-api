@@ -24,7 +24,7 @@ final class CustomerEmail {
             case "payment_received" -> payment(model, source);
             case "shipped" -> {
                 model.put("shipped", true);
-                model.put("preheader", paid ? "Đã thanh toán" : "Trả khi nhận hàng · " + model.get("total"));
+                model.put("preheader", paid ? "Đã thanh toán" : "COD lúc bàn giao · " + model.get("total"));
                 yield "Đơn hàng đang được giao";
             }
             case "ready_pickup" -> {
@@ -118,6 +118,17 @@ final class CustomerEmail {
                             + timestamp(source.receiptConfirmedAt()),
                     "Không phát sinh khoản thu mới",
                     "CANE đã đối chiếu khoản chuyển trước đó với đơn này. Đây không phải một lần thanh toán mới.");
+        }
+        if (source.event().kind().equals("payment_applied")) {
+            return receipt(
+                    model,
+                    "Đã đối chiếu chuyển khoản",
+                    pending ? "cho-hoan-tien" : "xac-minh",
+                    pending ? "Khoản chính · Chờ hoàn tiền" : "Khoản chính · Đã thanh toán",
+                    "Khoản tiền đã nhận lúc " + timestamp(source.receiptConfirmedAt()),
+                    pending
+                            ? "CANE đã đối chiếu khoản chuyển trước đó với đơn đã hủy. Bạn không cần chuyển thêm. CANE sẽ báo khi hoàn tiền."
+                            : "CANE đã đối chiếu khoản chuyển trước đó với đơn này. Bạn không cần thanh toán thêm khi nhận hàng.");
         }
         if (!principal) {
             return receipt(

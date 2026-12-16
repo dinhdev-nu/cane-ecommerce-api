@@ -230,6 +230,26 @@ class NotificationWorkerIT {
     }
 
     @Test
+    void expiredLinkAlertsStopWhenRecipientIsRedactedAfterClaim() {
+        UUID id = order();
+        owner.update("""
+                UPDATE cane.orders SET status='cancelled',cancel_kind='before_handover',
+                  cancel_reason='MOCK cancelled',cancelled_at=now(),link_expires_at=created_at + interval '1 second'
+                WHERE id=?
+                """, id);
+        alerts.expired(id, 1);
+        var leases = service.claim();
+        assertThat(leases).extracting(OutboxLease::channel).containsExactlyInAnyOrder("email", "telegram");
+        var loader = loader();
+        for (var lease : leases) assertThat(loader.load(lease).skip()).isFalse();
+
+        assertThat(owner.queryForObject(
+                        "SELECT cane.process_recipient_retention(?,now(),'verified_request',true)", String.class, id))
+                .isEqualTo("redacted");
+        for (var lease : leases) assertThat(loader.load(lease).skip()).isTrue();
+    }
+
+    @Test
     void sourceIsHistoricalAndNeverSubstitutesAReceiptAfterRelink() {
         Instant confirmedAt = clock.instant().minusSeconds(3600);
         UUID original = order(),

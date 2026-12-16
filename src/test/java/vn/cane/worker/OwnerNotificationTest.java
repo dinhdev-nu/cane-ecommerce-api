@@ -86,8 +86,7 @@ class OwnerNotificationTest {
         String fulfillment = type.equals("ready_for_pickup") ? "pickup" : "delivery";
         var mail = email(type, fulfillment, !type.equals("cod_unpaid"));
         String body = mail.html() + "\n" + mail.text();
-        if (type.equals("link_expired"))
-            assertThat(body).contains("Hết hạn lúc", "CANE8K2M4Q").doesNotContain("null", "••••", "Phú Xuân");
+        if (type.equals("link_expired")) assertThat(body).contains("Hết hạn lúc", "CANE8K2M4Q", "Đổi link và gửi");
         if (type.equals("confirmed")) assertThat(body).contains("cid:nuoc-mia.png@cane", "Ly 500 ml");
         else if (type.equals("preparing") || type.equals("ready_for_pickup")) {
             assertThat(mail.html()).contains("Nước mía &amp; tắc");
@@ -146,6 +145,13 @@ class OwnerNotificationTest {
     }
 
     @Test
+    void delayedOrderEmailOmitsRedactedRecipientDetails() {
+        var mail = email("delayed_order", "delivery", false);
+        for (String content : List.of(mail.html(), mail.text()))
+            assertThat(content).contains("CANE8K2M4Q", "95.000đ").doesNotContain("null", "••••", "Phú Xuân", "Thu Hà");
+    }
+
+    @Test
     void olderRemindersDoNotUseOrderPlacementAsTheStartOfTheWait() {
         var text =
                 render("preparing", "pickup", false, false, false, "telegram").text();
@@ -188,7 +194,8 @@ class OwnerNotificationTest {
 
     private static NotificationRenderer.Rendered render(
             String type, String fulfillment, boolean bank, boolean longOrder, boolean hasSince, String channel) {
-        boolean placed = type.equals("order_placed");
+        boolean redacted = type.equals("delayed_order");
+        boolean placed = redacted || type.equals("order_placed");
         boolean first = type.equals("owner_payment_due");
         boolean receipt = type.startsWith("payment_") && !type.equals("payment_due");
         boolean applied = type.equals("payment_applied");
@@ -197,6 +204,7 @@ class OwnerNotificationTest {
         var paymentId = receipt || type.equals("repeat_failure") ? PAYMENT : null;
         String kind = placed ? "owner_new_order" : first ? "owner_payment_due" : "owner_alert";
         String eventKind = switch (type) {
+            case "delayed_order" -> "order_placed";
             case "order_placed",
                     "owner_payment_due",
                     "cancel_requested",
@@ -231,9 +239,9 @@ class OwnerNotificationTest {
                 "cancelled",
                 "refunded",
                 fulfillment,
-                type.equals("link_expired") ? null : "Thu\n Hà",
-                type.equals("link_expired") ? null : "0000005982",
-                type.equals("link_expired") ? null : "HIDDEN",
+                redacted ? null : "Thu\n Hà",
+                redacted ? null : "0000005982",
+                redacted ? null : "HIDDEN",
                 JSON.createObjectNode().put("wardName", "Phường Phú Xuân").put("line1", "HIDDEN"),
                 JSON.createObjectNode().put("name", "CANE Hạ Lang").put("address", "HIDDEN"),
                 65000,

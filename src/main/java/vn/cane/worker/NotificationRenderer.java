@@ -52,7 +52,8 @@ public final class NotificationRenderer {
         if (vietnamese && owner && lease.channel().equals("email")) return emails.owner(lease, source);
         var facts = event.facts();
         boolean reviewedReceipt = lease.kind().equals("payment_received")
-                && "close_review".equals(facts.path("action").asString(""));
+                && ("close_review".equals(facts.path("action").asString(""))
+                        || event.kind().equals("payment_applied"));
         String number = source.order() == null ? "" : source.order().order().number();
         String title = title(lease.kind());
         var text = new StringBuilder(title)
@@ -207,7 +208,7 @@ public final class NotificationRenderer {
         if (payment.equals("unpaid") && (kind.equals("shipped") || kind.equals("ready_pickup"))) {
             text.append(kind.equals("shipped") ? "Trả khi nhận hàng: " : "Trả tiền mặt tại quầy: ")
                     .append(money(row.total()))
-                    .append('\n');
+                    .append("\nNếu đã thanh toán, bạn không cần trả thêm.\n");
         }
         if (payment.equals("refund_pending") && (kind.equals("cancelled") || kind.equals("delivery_failed_closed"))) {
             var amount = facts.path("amountVnd");
